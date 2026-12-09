@@ -6,7 +6,7 @@ app = Celery('backend')
 app.config_from_object('django.conf:settings', namespace='CELERY')
 
 # у celery.py додайте цей рядок ПЕРЕД autodiscover_tasks
-app.conf.imports = ('utils.tasks', 'records.measurement_notifications')
+app.conf.imports = ('utils.tasks', 'records.notification_cleanup', 'records.measurement_notifications')
 
 app.conf.beat_schedule = {
     **app.conf.beat_schedule,
@@ -17,3 +17,10 @@ app.conf.beat_schedule = {
 }
 
 app.autodiscover_tasks()
+
+# Keep new 1C panel jobs away from older preview workers sharing the broker.
+from kombu import Queue
+_panel_queue = 'ordersportal-measurement-panel'
+_existing_queues = tuple(app.conf.task_queues or (Queue(app.conf.task_default_queue),))
+if not any(queue.name == _panel_queue for queue in _existing_queues):
+    app.conf.task_queues = _existing_queues + (Queue(_panel_queue),)

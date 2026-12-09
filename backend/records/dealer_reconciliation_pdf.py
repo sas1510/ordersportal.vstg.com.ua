@@ -32,7 +32,13 @@ def build_reconciliation_pdf(report):
     stamp=datetime.fromisoformat(report['generatedAt']).astimezone(ZoneInfo('Europe/Kyiv')).strftime('%d.%m.%Y %H:%M') if report.get('generatedAt') else ''
     story=[Paragraph('Звіт керівника: новий портал',title),p(f"{period['from']} - {period['to']} | Усі статуси документів"),Spacer(1,5),
         p('Заявки / прорахунки - документи нового порталу. Статуси актуальні на момент формування. Документи з позначкою видалення виключено; непроведені включено.'),Spacer(1,12)]
+    measurement_statuses = [row for row in totals['applicationStatuses']
+        if str(row.get('guid') or '').upper() == '0XB39646D7043933E945715ED8D9452F32'
+        or str(row.get('name') or '').strip().casefold() in {'замірник', 'замерщик'}]
+    measurement_count = sum(row['documents'] for row in measurement_statuses)
+    measurement_constructions = sum(row['constructions'] for row in measurement_statuses)
     stages=[['Заявки / прорахунки звітного періоду',totals['applications'],n(totals['applicationConstructions'])],
+        ['Із них «Замірник»',measurement_count,n(measurement_constructions)],
         ['Пов’язані замовлення - усі статуси',totals['linkedOrders'],n(totals['linkedConstructions'])],
         ['Із них «Подтверждено»',totals['confirmedLinkedOrders'],n(totals['confirmedLinkedConstructions'])]]
     story += [table(['Етап','Документів','Конструкцій'],stages,[available-270,135,135]),Spacer(1,10),

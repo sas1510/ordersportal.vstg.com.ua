@@ -99,6 +99,7 @@ class CalculationCreateSerializer(serializers.Serializer):
 
 
 class CalculationUpdateSerializer(serializers.Serializer):
+    wants_crane_delivery = serializers.BooleanField(required=False)
     contractor_guid = serializers.UUIDField(required=False, allow_null=True)
     order_number = serializers.CharField(required=False, allow_blank=True)
     items_count = serializers.IntegerField(min_value=1, required=False)

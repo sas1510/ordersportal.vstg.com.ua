@@ -640,6 +640,12 @@ class ReclamationViewSet(viewsets.ViewSet):
 
 
         try:
+            videos = request.FILES.getlist("videos")
+            for video in videos:
+                mime = video.content_type or ""
+                if not mime.startswith("video/") or not 0 < video.size <= 25 * 1024 * 1024:
+                    return Response({"error": f"{video.name}: потрібен відеофайл до 25 МБ."}, status=400)
+
             issue = str(request.data.get("issue") or "").strip()
             solution = str(request.data.get("solution") or "").strip()
             if not issue or not solution:
@@ -722,6 +728,19 @@ class ReclamationViewSet(viewsets.ViewSet):
                     status=status.HTTP_400_BAD_REQUEST,
                 )
 
+            failed_videos = []
+            for video in videos:
+                try:
+                    upload = send_to_1c(
+                        "UploadReclamationVideo", {}, timeout=120, attachment=video,
+                        params={"reclamationGUID": reclamation_guid, "fileName": video.name},
+                    )
+                    if not isinstance(upload, dict) or upload.get("success") is not True:
+                        failed_videos.append(video.name)
+                except Exception:
+                    logger.warning("Reclamation video upload not confirmed for %s", reclamation_guid, exc_info=True)
+                    failed_videos.append(video.name)
+
             contractor_bin = guid_to_1c_bin(contractor_guid)
      
             if reclamation_guid:
@@ -765,7 +784,8 @@ class ReclamationViewSet(viewsets.ViewSet):
             return Response(
                 {
                     "success": True,
-                    "payload": payload,  
+                    "payload": payload,
+                    "failedVideos": failed_videos,  
                     # "reclamationGuid": reclamation_guid,
                 },
                 status=status.HTTP_201_CREATED,

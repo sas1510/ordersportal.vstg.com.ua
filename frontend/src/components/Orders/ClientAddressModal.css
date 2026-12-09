@@ -7,7 +7,7 @@
 /* ----- GRID ----- */
 .client-address-grid {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 10px 14px;
 }
 
@@ -161,4 +161,87 @@ body.dark-theme .suggestion-item {
 
 body.dark-theme .suggestion-item:hover {
   background: var(--accent-soft);
+}
+
+.client-address-grid > * { min-width: 0; }
+.client-address-phone-source select {
+  width: 100%;
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px;
+  border: 1px solid var(--input-border, #b9bbc0);
+  border-radius: 5px;
+  background: var(--input-bg, #fff);
+  color: var(--input-text, #303133);
+  font: inherit;
+}
+
+.client-address-phone-source { display: flex; align-items: center; gap: 5px; }
+.client-address-phone-source select { flex: 1 1 0; width: 0; }
+.client-address-phone-source > button {
+  flex: 0 0 28px;
+  height: 28px;
+  padding: 0;
+  font-size: 12px;
+  display: grid;
+  place-items: center;
+  color: var(--input-text, #303133);
+  border: 1px solid var(--input-border, #b9bbc0);
+  border-radius: 5px;
+  cursor: pointer;
+}
+.client-address-phone-source > button:is(:hover, :focus-visible) { border-color: #95c11f; }
+.client-address-phone-dialog {
+  margin: auto;
+  width: min(420px, calc(100% - 24px));
+  padding: 18px;
+  border: 1px solid var(--input-border, #b9bbc0);
+  border-radius: 9px;
+  color: var(--input-text, #303133);
+  background: var(--input-bg, #fff);
+}
+.client-address-phone-dialog::backdrop { background: rgb(0 0 0 / 52%); }
+.client-address-phone-dialog form { display: grid; gap: 12px; }
+.client-address-phone-dialog h3 { font-weight: 700; }
+.client-address-phone-dialog input {
+  width: 100%;
+  padding: 8px;
+  border: 1px solid var(--input-border, #b9bbc0);
+  border-radius: 5px;
+}
+.client-address-phone-actions { display: flex; justify-content: flex-end; gap: 8px; }
+
+body.dark-theme .client-address-phone-dialog {
+  background: #302d2b;
+  color: #f4f1ee;
+  border-color: #625b55;
+}
+
+.client-address-grid:has(.client-address-phone-field) { align-items: start; }
+.client-address-phone-field { display: grid; min-width: 0; gap: 6px; }
+.client-address-phone-field input { width: 100%; }
+.client-address-add-profile-phone {
+  justify-self: start;
+  padding: 0;
+  color: #507e30;
+  font-size: 13px;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+  cursor: pointer;
+}
+body.dark-theme .client-address-add-profile-phone { color: #b4d947; }
+
+.client-address-profile-phone-hint {
+  font-size: 12px;
+  line-height: 1.35;
+  color: var(--input-text, #303133);
+}
+
+@media (min-width: 721px) {
+  .client-address-phone-field:has(> .client-address-phone-source):has(> input) {
+    display: contents;
+  }
+  .client-address-phone-field:has(> .client-address-phone-source) > input {
+    grid-area: 2 / 1;
+  }
 }

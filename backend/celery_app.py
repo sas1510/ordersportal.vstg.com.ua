@@ -18,3 +18,10 @@ app.conf.imports = ('utils.tasks', 'records.notification_cleanup', 'records.meas
 # Цей рядок критично важливий!
 app.autodiscover_tasks()
 
+
+# Keep new 1C panel jobs away from older preview workers sharing the broker.
+from kombu import Queue
+_panel_queue = 'ordersportal-measurement-panel'
+_existing_queues = tuple(app.conf.task_queues or (Queue(app.conf.task_default_queue),))
+if not any(queue.name == _panel_queue for queue in _existing_queues):
+    app.conf.task_queues = _existing_queues + (Queue(_panel_queue),)

@@ -1,3 +1,4 @@
+import { CopyNumber } from "../Orders/AdditionalItemsMetric";
 import React, { useState, useMemo, useCallback } from "react";
 import OrderDetailsDesktop from "./OrderDetailsDesktop";
 import { formatMoney, formatMoney2 } from "../../utils/formatMoney";
@@ -180,6 +181,7 @@ export default function AdditionalOrderItemSummaryDesktop({ order, contractorGui
           <div className="column items-center w-full">
             <div className="text-[15px]  text-bold border-bottom w-full ">
               {order.number}
+              {(order.number) && <CopyNumber number={String(order.number).trim()} label="Копіювати номер замовлення" />}
             </div>
             <div className=" text-start text-[11px]  mb-1">{formatDateHumanShorter_full(order.dateRaw, locale)}</div>
           </div>

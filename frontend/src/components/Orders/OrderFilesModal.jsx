@@ -1,3 +1,4 @@
+import { orderNumberWithAdditionalItems } from "./AdditionalItemsMetric";
 import OrderPdfViewer from './OrderPdfViewer';
 import React, { useState, useEffect, useMemo, useRef } from "react";
 import { createPortal } from "react-dom";
@@ -63,7 +64,7 @@ const OrderFilesModal = ({
   const orderInformation = <div className="file-order-information">
     {formattedOrderAmount && <strong className="file-preview-order-amount">Сума замовлення: {formattedOrderAmount}</strong>}
   </div>;
-  const pdfOrderTitle = <div className="file-pdf-order-heading"><h3 className="file-preview-title">Замовлення{orderNumber ? ` № ${orderNumber}` : ""}</h3>{deliveryOrders[0]?.deliveryAddress && <span className="file-pdf-order-address">{deliveryOrders[0].deliveryAddress}</span>}</div>;
+  const pdfOrderTitle = <div className="file-pdf-order-heading"><h3 className="file-preview-title">Замовлення{orderNumber ? ` № ${orderNumberWithAdditionalItems(orderNumber, deliveryOrders[0]?.additionalItemsQuantity, deliveryOrders[0]?.count)}` : ""}</h3>{deliveryOrders[0]?.deliveryAddress && <span className="file-pdf-order-address">{deliveryOrders[0].deliveryAddress}</span>}</div>;
 
   const getFileExtension = (fileName = "") => fileName.toLowerCase().split(".").pop();
 
@@ -229,6 +230,9 @@ const OrderFilesModal = ({
   const fetchFileBlob = async (fileItem) => {
     const response = await axiosInstance.get(buildFileDownloadUrl(fileItem), {
       responseType: "blob",
+      params: entityType === "order" && getFileExtension(fileItem.fileName) === "pdf" && (Number(deliveryOrders[0]?.additionalItemsQuantity) > 0 || Number(deliveryOrders[0]?.count) > 0)
+        ? { show_order_label: 1 }
+        : undefined,
     });
 
     const blob = new Blob([response.data], {

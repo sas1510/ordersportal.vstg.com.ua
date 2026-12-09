@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { useTranslation } from "react-i18next";
 import axiosInstance from "../../api/axios";
+import "./ReclamationItem.css";
 
 function ComplaintFilesDialog({ guid, onClose, title }) {
   const { t } = useTranslation();
@@ -104,10 +105,10 @@ function ComplaintFilesDialog({ guid, onClose, title }) {
   );
 }
 
-export default function ComplaintFilesButton({ guid, count }) {
+export default function ComplaintFilesButton({ guid, count, label }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const title = t("complaints.detail.files", { defaultValue: "Файли" });
+  const title = label ?? t("complaints.detail.files", { defaultValue: "Файли" });
   if (!guid) return null;
 
   return <>

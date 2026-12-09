@@ -33,3 +33,16 @@
   font-size: 16px; /* або 14px для ще компактніше */
   cursor: pointer;
 }
+
+.additional-order-edit-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  cursor: pointer;
+}
+.additional-order-edit-icon:hover { color: #6ca9dc; }
+.additional-order-edit-icon:focus-visible { outline: 2px solid #6ca9dc; outline-offset: 2px; }

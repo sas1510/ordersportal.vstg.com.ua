@@ -1,3 +1,4 @@
+import { CopyNumber } from "../Orders/AdditionalItemsMetric";
 import ComplaintFilesButton from "./ComplaintFilesButton";
 import ReclamationAmounts from "./ReclamationAmounts";
 // import React, { useState } from "react";
@@ -434,6 +435,7 @@ export const ReclamationItemMobile = ({
       <div className="flex flex-col w-full text-start gap-[6px] no-wrap">
         <div className="text-base font-bold w-full text-start pb-1 text-WS---DarkGrey border-bottom leading-tight no-wrap">
           № {reclamation.orderNumber || reclamation.id}
+          {(reclamation.orderNumber || reclamation.id) && <CopyNumber number={String(reclamation.orderNumber || reclamation.id).trim()} label="Копіювати номер замовлення" />}
         </div>
         <div className="text-xs pt-0.5 text-start text-WS---DarkGrey no-wrap">
           {formatDateHumanShorter_full(reclamation.dateRaw, locale)}

@@ -28,11 +28,12 @@ const STATUSES = [
   { status: "В обробці", title: "В обробці", className: "is-processing" },
   { status: "Очікуємо підтвердження", title: "Очікують підтвердження", className: "is-confirmation" },
   { status: "Очікуємо оплату", title: "Очікують оплату", className: "is-payment" },
+  { status: "Замірник", title: "Замірник", className: "is-measurement" },
 ];
 
 const DEALER_CHART_COLORS = ["#95c11f", "#6bb3d6", "#f6bf6a", "#ef9691", "#8e7cc3", "#4fb286"];
 const REGION_CHART_COLORS = ["#95c11f", "#6bb3d6", "#f6bf6a", "#ef9691", "#4fb286", "#8e7cc3"];
-const STATUS_CHART_COLORS = ["#4d93b6", "#8e7cc3", "#c88a2f", "#cc6e67"];
+const STATUS_CHART_COLORS = ["#4d93b6", "#8e7cc3", "#c88a2f", "#cc6e67", "#8054b7"];
 const NEUFFER_DEALER_NAME = "Neuffer Fenster + Türen GmbH";
 
 const currencyFormatter = new Intl.NumberFormat("uk-UA", {
@@ -301,6 +302,7 @@ function buildManagerKpi(calculations, managerName) {
       return order.status === "Новий";
     });
   }).length;
+  const measurementCount = source.filter(calculation => calculationReportStatus(calculation) === "Замірник").length;
   const turnoverByCurrency = buildCurrencyTotals(orders);
 
   return {
@@ -317,6 +319,7 @@ function buildManagerKpi(calculations, managerName) {
     processedCount: processedHours.length,
     backlog,
     newCount,
+    measurementCount,
     fastestOrder: processedOrders[0] || null,
     longestOrder: processedOrders[processedOrders.length - 1] || null,
   };
@@ -337,6 +340,8 @@ function groupCalculationsByStatus(calculations) {
         number: calculation.number || "Без номера",
         dealer: calculation.dealer || "Без дилера",
         dateValue: calculation.dateRaw,
+        waitingSince: status === "Очікуємо оплату" ? null : calculation.dateRaw,
+        constructions: Number(calculation.constructionsQTY) || 0,
       });
       return;
     }
@@ -348,6 +353,10 @@ function groupCalculationsByStatus(calculations) {
           number: order.number || "Без номера",
           dealer: calculation.dealer || "Без дилера",
           dateValue: order.createDate || order.dateRaw || calculation.dateRaw,
+          waitingSince: status === "Очікуємо оплату"
+            ? order.awaitingPaymentSince
+            : order.createDate || order.dateRaw || calculation.dateRaw,
+          constructions: Number(order.count) || 0,
         });
       }
     });
@@ -355,7 +364,7 @@ function groupCalculationsByStatus(calculations) {
 
   Object.values(result).forEach(function (orders) {
     orders.sort(function (a, b) {
-      return getAge(b.dateValue).minutes - getAge(a.dateValue).minutes;
+      return getAge(b.waitingSince).minutes - getAge(a.waitingSince).minutes;
     });
   });
 
@@ -438,6 +447,19 @@ function buildRegionAggregates(items) {
     });
 }
 
+function StatusChartTooltip({ active, payload }) {
+  const status = payload?.[0]?.payload;
+  if (!active || !status?.title) return null;
+
+  return (
+    <div className="orders-dashboard__chart-tooltip">
+      <strong>{status.title}</strong>
+      <div>Замовлення / заявки: {status.value.toLocaleString("uk-UA")}</div>
+      <div>Конструкції: {status.constructions.toLocaleString("uk-UA")}</div>
+    </div>
+  );
+}
+
 function CustomChartTooltip({ active, payload, label }) {
   if (!active || !payload || !payload.length) {
     return null;
@@ -482,7 +504,7 @@ export default function OrdersReportDashboardPage({ home = false }) {
   const [dateFrom, setDateFrom] = useState(() => restoredPeriod?.dateFrom || currentMonthStart());
   const [dateTo, setDateTo] = useState(() => restoredPeriod?.dateTo || dateInput(new Date()));
 
-  const [operationalEnd, setOperationalEnd] = useState(() => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Kyiv" }).format(new Date()));
+  const [operationalEnd, setOperationalEnd] = useState(() => new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Kiev" }).format(new Date()));
   const [operationalStart, setOperationalStart] = useState(() => {
     const [year, month] = operationalEnd.split("-").map(Number);
     const calendarStart = Date.UTC(year, month - 3, 1);
@@ -509,6 +531,7 @@ export default function OrdersReportDashboardPage({ home = false }) {
   const [dealerReportsError, setDealerReportsError] = useState("");
   const [reportScopeUserId, setReportScopeUserId] = useState("");
   const dealerReportScopeUserId = reportScopeUserId;
+  const [dealerCalculationFilter, setDealerCalculationFilter] = useState("with");
   const dealerReportGroup = (["admin", "director"].includes(role) ? DEALER_GROUP_TO_SQL_VALUE[dealerGuid] || "" : "");
   const dealerReportDealerGuid = dealerReportGroup ? ALL_DEALERS_VALUE : dealerGuid;
   const statusScopeUserId = reportScopeUserId;
@@ -525,6 +548,12 @@ export default function OrdersReportDashboardPage({ home = false }) {
   }, []);
   const [activeStatus, setActiveStatus] = useState(STATUSES[0].status);
   const [activeStatusGroup, setActiveStatusGroup] = useState(KPI_PROCESSING_GROUPS[0].key);
+  const statusDetailsDialog = useRef(null);
+  const openStatusDetails = (group, status) => {
+    setActiveStatusGroup(group);
+    setActiveStatus(status);
+    statusDetailsDialog.current?.showModal();
+  };
   const [processingDetailsScope, setProcessingDetailsScope] = useState(null);
   const [processingDetailsOpen, setProcessingDetailsOpen] = useState(false);
   const canUseDealerGroups =
@@ -561,6 +590,7 @@ export default function OrdersReportDashboardPage({ home = false }) {
           date_from: reportFrom,
           date_to: reportTo,
           ...(viewMode === "operations" ? { operational: 1, dealer_group: appliedDealerGroup } : {}),
+          ...(viewMode === "statuses" ? { with_calculation_only: 1 } : {}),
           ...((["kpi", "operations"].includes(viewMode) ? kpiScopeUserId : viewMode === "statuses" ? statusScopeUserId : "")
             ? { scope_user_id: ["kpi", "operations"].includes(viewMode) ? kpiScopeUserId : statusScopeUserId }
             : {}),
@@ -608,6 +638,7 @@ export default function OrdersReportDashboardPage({ home = false }) {
           date_from: dateFrom,
           date_to: dateTo,
           ...(dealerReportScopeUserId ? { scope_user_id: dealerReportScopeUserId } : {}),
+          calculation_filter: dealerCalculationFilter,
           ...(dealerReportGroup ? { dealer_group: dealerReportGroup } : {}),
           ...(dealerReportDealerGuid && dealerReportDealerGuid !== ALL_DEALERS_VALUE
             ? { contractor_guid: dealerReportDealerGuid }
@@ -625,7 +656,7 @@ export default function OrdersReportDashboardPage({ home = false }) {
     } finally {
       setDealerReportsLoading(false);
     }
-  }, [dateFrom, dateTo, dealerContextLoading, dealerReportDealerGuid, dealerReportGroup, dealerReportScopeUserId, isAdmin]);
+  }, [dateFrom, dateTo, dealerContextLoading, dealerReportDealerGuid, dealerReportGroup, dealerReportScopeUserId, dealerCalculationFilter, isAdmin]);
 
   const initialHomeReport = useRef(false);
   useEffect(() => {
@@ -808,12 +839,13 @@ export default function OrdersReportDashboardPage({ home = false }) {
       return {
         ...item,
         value: grouped[item.status].length,
+        constructions: grouped[item.status].reduce((sum, row) => sum + row.constructions, 0),
         fill: STATUS_CHART_COLORS[index % STATUS_CHART_COLORS.length],
       };
     });
   }, [grouped]);
 
-  const showGroupedStatuses = canUseDealerGroups && !hasSelectedKpiDealer && (!appliedDealerGroup || Boolean(selectedProcessingGroupKey));
+  const showGroupedStatuses = canUseDealerGroups && !hasSelectedKpiDealer && Boolean(selectedProcessingGroupKey);
   const statusGroupPanels = useMemo(function () {
     if (!showGroupedStatuses) {
       return [{ key: "all", label: selectedKpiDealerName || "Статуси замовлень", grouped, chartData: statusChartData }];
@@ -827,7 +859,7 @@ export default function OrdersReportDashboardPage({ home = false }) {
         label: group.label,
         grouped: groupStatuses,
         chartData: STATUSES.map(function (item, index) {
-          return { ...item, value: groupStatuses[item.status].length, fill: STATUS_CHART_COLORS[index % STATUS_CHART_COLORS.length] };
+          return { ...item, value: groupStatuses[item.status].length, constructions: groupStatuses[item.status].reduce((sum, row) => sum + row.constructions, 0), fill: STATUS_CHART_COLORS[index % STATUS_CHART_COLORS.length] };
         }),
       };
     });
@@ -1115,6 +1147,13 @@ export default function OrdersReportDashboardPage({ home = false }) {
               {activeManagerOptions.map((item) => <option key={item.id} value={item.id}>{item.full_name || item.username} ({item.role === "region_manager" ? "регіональний" : "менеджер"})</option>)}
             </select>
           </label>}
+          {viewMode === "dealers" && <label className="orders-dashboard__filter orders-dashboard__filter--manager">
+            Заявка на прорахунок
+            <select value={dealerCalculationFilter} onChange={(event) => setDealerCalculationFilter(event.target.value)}>
+              <option value="with">Тільки із заявкою</option>
+              <option value="all">Враховувати і без заявки</option>
+            </select>
+          </label>}
           <button
             type="button"
             onClick={function () {
@@ -1134,7 +1173,7 @@ export default function OrdersReportDashboardPage({ home = false }) {
           </button>
         </div>
 
-        {viewMode === "dealers" && <p className="operational-report-hint"><strong>Які замовлення враховано:</strong> без вибору групи — лише зі станом 1С «Подтверждено». Вони можуть бути у виробництві, готовими або відвантаженими — це окремі етапи виконання. При виборі групи «Дилери», «Філіали» або «Наша фірма» використовується ширший набір статусів, тому змінюються також правила підрахунку показників.</p>}
+        {viewMode === "dealers" && <p className="operational-report-hint"><strong>Які замовлення враховано:</strong> Для всіх груп враховуються лише замовлення зі станом 1С «Подтверждено». Фільтр заявки перевіряє наявність проведеної заявки на прорахунок для замовлення.</p>}
         {viewMode === "kpi" && <p className="operational-report-hint">KPI за датою заявки: {dateFrom} — {dateTo}. Фільтри періоду застосовуються до всіх показників цієї вкладки.</p>}
         {viewMode === "operations" ? (
           <OperationalReport activity={dealerActivity} dateFrom={operationalStart} dateTo={operationalEnd} data={operationalCalculations} loading={loading} error={error} dealerGroup={appliedDealerGroup} dealerGuid={dealerGuid} />
@@ -1151,9 +1190,30 @@ export default function OrdersReportDashboardPage({ home = false }) {
                       <h3>{panel.label} · статуси замовлень</h3>
                       <span>Натисніть на сектор для деталізації</span>
                     </div>
-                    <div className="orders-dashboard__chart-wrap">
-                      {panel.chartData.some(function (item) { return item.value > 0; }) ? (
-                        <ResponsiveContainer width="100%" height={320}>
+                    <div
+                      className="orders-dashboard__chart-wrap orders-dashboard__status-chart"
+                      onPointerMove={(event) => {
+                        const chart = event.currentTarget;
+                        const bounds = chart.firstElementChild.getBoundingClientRect();
+                        const x = Math.min(event.clientX - bounds.left + 12, Math.max(0, bounds.width - 232));
+                        chart.style.setProperty("--status-tooltip-x", Math.max(0, x) + "px");
+                        const pointerY = event.clientY - bounds.top;
+                        const tooltipHeight = chart.querySelector(".orders-dashboard__chart-tooltip")?.offsetHeight || 110;
+                        const y = pointerY + 14 + tooltipHeight <= bounds.height
+                          ? pointerY + 14
+                          : Math.max(0, pointerY - tooltipHeight - 10);
+                        chart.style.setProperty("--status-tooltip-y", y + "px");
+                      }}
+                    >
+                      {panelLoading ? (
+                        <div className="orders-dashboard__status-center" role="status" aria-label="Завантаження звіту">
+                          <svg aria-hidden="true" className="animate-spin" width="36" height="36" viewBox="0 0 36 36" fill="none">
+                            <circle cx="18" cy="18" r="15" stroke="#B4D947" strokeOpacity="0.3" strokeWidth="3" />
+                            <path d="M18 3a15 15 0 0 1 15 15" stroke="#B4D947" strokeWidth="3" strokeLinecap="round" />
+                          </svg>
+                        </div>
+                      ) : panel.chartData.some(function (item) { return item.value > 0; }) ? (
+                        <ResponsiveContainer width="100%" height="100%">
                           <PieChart>
                             <Pie
                               data={panel.chartData}
@@ -1161,26 +1221,63 @@ export default function OrdersReportDashboardPage({ home = false }) {
                               nameKey="title"
                               cx="50%"
                               cy="50%"
-                              outerRadius={110}
-                              innerRadius={56}
-                              paddingAngle={2}
+                              outerRadius="94%"
+                              innerRadius="80%"
+                              paddingAngle={3}
+                              cornerRadius={5}
+                              stroke="none"
                               activeIndex={activeStatusPanel?.key === panel.key ? STATUSES.findIndex(function (item) { return item.status === activeStatus; }) : undefined}
-                              onClick={function (entry) {
-                                if (entry?.status) {
-                                  setActiveStatusGroup(panel.key);
-                                  setActiveStatus(entry.status);
-                                }
-                              }}
+                              onClick={(entry) => entry?.status && openStatusDetails(panel.key, entry.status)}
                               cursor="pointer"
                             >
                               {panel.chartData.map(function (entry, index) {
-                                return <Cell key={entry.status} fill={STATUS_CHART_COLORS[index % STATUS_CHART_COLORS.length]} />;
+                                return <Cell key={entry.status} fill={STATUS_CHART_COLORS[index % STATUS_CHART_COLORS.length]} opacity={activeStatusPanel?.key === panel.key && activeStatus !== entry.status ? 0.72 : 1} />;
                               })}
                             </Pie>
-                            <Tooltip content={<CustomChartTooltip />} />
+                            {panel.chartData.some((item) => item.constructions > 0) ? <Pie
+                              data={panel.chartData}
+                              dataKey="constructions"
+                              nameKey="title"
+                              outerRadius="76%"
+                              innerRadius="63%"
+                              paddingAngle={3}
+                              cornerRadius={4}
+                              stroke="none"
+                              onClick={(entry) => entry?.status && openStatusDetails(panel.key, entry.status)}
+                              cursor="pointer"
+                            >
+                              {panel.chartData.map((entry, index) => (
+                                <Cell key={entry.status} fill={STATUS_CHART_COLORS[index % STATUS_CHART_COLORS.length]} opacity={activeStatusPanel?.key === panel.key && activeStatus !== entry.status ? 0.55 : 0.85} />
+                              ))}
+                            </Pie> : (
+                              <Pie
+                                data={[{ value: 1 }]}
+                                dataKey="value"
+                                outerRadius="76%"
+                                innerRadius="63%"
+                                fill="currentColor"
+                                opacity={0.16}
+                                stroke="none"
+                                tooltipType="none"
+                                isAnimationActive={false}
+                                pointerEvents="none"
+                              />
+                            )}
+                            <Tooltip
+                              wrapperStyle={{ transform: "translate(var(--status-tooltip-x), var(--status-tooltip-y))", zIndex: 2 }}
+                              content={<StatusChartTooltip />}
+                            />
                           </PieChart>
                         </ResponsiveContainer>
-                      ) : <div className="orders-dashboard__chart-empty">Немає даних для побудови діаграми.</div>}
+                      ) : null}
+                      {!panelLoading && (panel.chartData.some((item) => item.value > 0) ? (
+                        <div className="orders-dashboard__status-center">
+                          <strong>{panel.chartData.reduce((sum, item) => sum + item.value, 0).toLocaleString("uk-UA")}</strong>
+                          <span>Замовлення / заявки</span>
+                          <strong>{panel.chartData.reduce((sum, item) => sum + item.constructions, 0).toLocaleString("uk-UA")}</strong>
+                          <span>Конструкції</span>
+                        </div>
+                      ) : <div className="orders-dashboard__chart-empty">Немає даних для побудови діаграми.</div>)}
                     </div>
                     <div className="orders-dashboard__chart-legend orders-dashboard__chart-legend--buttons">
                       {panel.chartData.map(function (item, index) {
@@ -1189,11 +1286,15 @@ export default function OrdersReportDashboardPage({ home = false }) {
                             type="button"
                             key={item.status}
                             className={"orders-dashboard__legend-item orders-dashboard__legend-button" + (activeStatusPanel?.key === panel.key && activeStatus === item.status ? " is-active" : "")}
-                            onClick={function () { setActiveStatusGroup(panel.key); setActiveStatus(item.status); }}
+                            aria-haspopup="dialog"
+                            onClick={() => openStatusDetails(panel.key, item.status)}
                           >
                             <span className="orders-dashboard__legend-dot" style={{ backgroundColor: STATUS_CHART_COLORS[index % STATUS_CHART_COLORS.length] }}></span>
                             <span>{item.title}</span>
-                            <strong>{panelLoading ? "?" : item.value}</strong>
+                            <span className="orders-dashboard__status-metrics">
+                              <strong>{panelLoading ? "?" : item.value} зам.</strong>
+                              <span>{panelLoading ? "?" : item.constructions} констр.</span>
+                            </span>
                           </button>
                         );
                       })}
@@ -1203,14 +1304,25 @@ export default function OrdersReportDashboardPage({ home = false }) {
               })}
             </section>
 
-              <section className="orders-dashboard__details orders-dashboard__details--single">
-                <h2>{activeStatusPanel?.label} · {activeStatusMeta.title} ({showGroupedStatuses ? processingGroupsLoading ? "?" : activeStatusOrders.length : loading ? "?" : activeStatusOrders.length})</h2>
+              <dialog ref={statusDetailsDialog} className="orders-dashboard__status-dialog" aria-labelledby="status-details-title">
+                <div className="orders-dashboard__status-dialog-header">
+                  <h2 id="status-details-title">
+                  {activeStatusPanel?.label} · {activeStatusMeta.title}{" "}
+                  ({(showGroupedStatuses ? processingGroupsLoading : loading) ? "…" : activeStatusOrders.length})
+                  {" · Конструкцій: "}
+                  {(showGroupedStatuses ? processingGroupsLoading : loading)
+                    ? "…"
+                    : activeStatusOrders.reduce((sum, row) => sum + row.constructions, 0).toLocaleString("uk-UA")}
+                  </h2>
+                  <form method="dialog"><button type="submit" aria-label="Закрити">×</button></form>
+                </div>
                 <div className="orders-dashboard__table-wrap">
                   <table>
                     <thead>
                       <tr>
                         <th>Замовлення</th>
                         <th>Дилер</th>
+                        <th>Конструкції</th>
                         <th>Створено</th>
                         <th>Очікування</th>
                       </tr>
@@ -1218,31 +1330,35 @@ export default function OrdersReportDashboardPage({ home = false }) {
                     <tbody>
                       {(showGroupedStatuses ? processingGroupsLoading : loading) ? (
                         <tr>
-                          <td colSpan="4">Завантаження даних...</td>
+                          <td colSpan="5">Завантаження даних...</td>
                         </tr>
                       ) : activeStatusOrders.length ? activeStatusOrders.map(function (order, index) {
-                        const age = getAge(order.dateValue);
+                        const created = getAge(order.dateValue).date;
+                      const age = getAge(order.waitingSince);
                         return (
                           <tr key={order.number + index}>
                             <td><a href={openOrder(order.number)}>{order.number}</a></td>
                             <td>{order.dealer}</td>
-                            <td>{age.date ? age.date.toLocaleString("uk-UA") : "?"}</td>
-                            <td className="orders-dashboard__age">{age.text}</td>
+                            <td>{order.constructions.toLocaleString("uk-UA")}</td>
+                            <td>{created ? created.toLocaleString("uk-UA") : "?"}</td>
+                            <td className="orders-dashboard__age">
+                            {!age.date && activeStatusMeta.status === "Очікуємо оплату" ? "Дата переходу невідома" : age.text}
+                          </td>
                           </tr>
                         );
                       }) : (
                         <tr>
-                          <td colSpan="4">Немає замовлень у цьому статусі.</td>
+                          <td colSpan="5">Немає замовлень у цьому статусі.</td>
                         </tr>
                       )}
                     </tbody>
                   </table>
                 </div>
-              </section>
+              </dialog>
           </>
         ) : viewMode === "kpi" ? (
           <>
-            <section className="orders-dashboard__kpi-cards">
+            <section className="orders-dashboard__kpi-cards orders-dashboard__kpi-cards--period">
               {showGroupedKpi ? <>
                 {isSuperAdmin && !selectedProcessingGroupKey ? (
                   <article className={"orders-dashboard__kpi-card orders-dashboard__kpi-card--summary is-processing is-clickable" + (processingDetailsScope === "selection" ? " is-details-open" : "")} role="button" tabIndex={0} onClick={function () { openProcessingDetails("selection"); }} onKeyDown={function (event) { if (event.key === "Enter" || event.key === " ") openProcessingDetails("selection"); }}>
@@ -1266,6 +1382,11 @@ export default function OrdersReportDashboardPage({ home = false }) {
                       <span className="orders-dashboard__kpi-label">{group.name} · нові заявки</span>
                       <strong className="orders-dashboard__kpi-value">{isLoading ? "—" : formatNumber(group.newCount)}</strong>
                       <span className="orders-dashboard__kpi-hint">Статус «Новий»</span>
+                    </article>
+                    <article className="orders-dashboard__kpi-card is-backlog">
+                      <span className="orders-dashboard__kpi-label">Заявки · Замірник</span>
+                      <strong className="orders-dashboard__kpi-value">{isLoading ? "—" : formatNumber(group.measurementCount)}</strong>
+                      <span className="orders-dashboard__kpi-hint">Статус «Замірник»</span>
                     </article>
                     <article className="orders-dashboard__kpi-card is-processing">
                       <span className="orders-dashboard__kpi-label">{group.name} · сума замовлень</span>
@@ -1291,6 +1412,11 @@ export default function OrdersReportDashboardPage({ home = false }) {
                     <strong className="orders-dashboard__kpi-value">{formatNumber(selectedManagerKpi.newCount)}</strong>
                     <span className="orders-dashboard__kpi-hint">Статус «Новий»</span>
                   </article>
+                    <article className="orders-dashboard__kpi-card is-backlog">
+                      <span className="orders-dashboard__kpi-label">Заявки · Замірник</span>
+                      <strong className="orders-dashboard__kpi-value">{isLoading ? "—" : formatNumber(selectedManagerKpi.measurementCount)}</strong>
+                      <span className="orders-dashboard__kpi-hint">Статус «Замірник»</span>
+                    </article>
                   <article className="orders-dashboard__kpi-card is-processing">
                     <span className="orders-dashboard__kpi-label">{selectedKpiDealerName ? selectedKpiDealerName + " · сума замовлень" : "Сума замовлень"}</span>
                     <div className="orders-dashboard__kpi-value orders-dashboard__currency-values">

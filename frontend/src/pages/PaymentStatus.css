@@ -2112,3 +2112,184 @@ body.dark-theme .payments-table .mini-card {
 @media (min-width: 1051px) {
   .payments-body .payments-table { min-width: 0; table-layout: fixed; }
 }
+.cashflow-view-controls {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  padding: 8px 10px;
+}
+
+.cashflow-view-controls label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.cashflow-view-controls select {
+  padding: 4px 6px;
+  border: 1px solid #888;
+  border-radius: 5px;
+  background: var(--header-profile-bg, Field);
+  color: var(--header-text, FieldText);
+}
+
+.payments-body .filters-container.cashflow-desktop-filters {
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 10px;
+  margin-bottom: 8px;
+}
+
+.cashflow-desktop-filters .cashflow-view-controls {
+  display: contents;
+}
+
+.cashflow-desktop-filters > label {
+  white-space: nowrap;
+}
+
+.cashflow-desktop-filters .input-date {
+  width: 124px;
+  box-sizing: border-box;
+}
+
+.cashflow-desktop-filters .dealer-select__control {
+  width: clamp(160px, 15vw, 210px);
+}
+
+.cashflow-desktop-filters .dealer-select__control > span:first-child {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.cashflow-desktop-filters .dealer-select__control > .arrow {
+  flex: 0 0 auto;
+}
+
+.cashflow-desktop-filters .btn,
+.cashflow-desktop-filters .cashflow-view-controls select {
+  font-size: 13px;
+}
+
+.cashflow-desktop-filters .cashflow-view-controls select {
+  padding: 3px 4px;
+}
+
+.payments-body .cashflow-desktop-filters {
+  --cashflow-control-height: 32px;
+}
+
+.payments-body .cashflow-desktop-filters :is(.btn, .input-date, .dealer-select__control, .cashflow-view-controls select) {
+  height: var(--cashflow-control-height);
+  min-height: var(--cashflow-control-height);
+  box-sizing: border-box;
+}
+
+.payments-body .cashflow-desktop-filters .btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4px;
+  margin: 0;
+}
+
+@media (1050px < width <= 1900px) {
+  .payments-body .filters-container.cashflow-desktop-filters {
+    --cashflow-control-height: 28px;
+    padding: 6px;
+    gap: 4px;
+  }
+
+  .payments-body .cashflow-desktop-filters :is(label, .btn, .input-date, .cashflow-view-controls select) {
+    font-size: 12px;
+  }
+
+  .payments-body .cashflow-desktop-filters .input-date {
+    width: 108px;
+    padding-inline: 4px;
+  }
+
+  .payments-body .cashflow-desktop-filters .dealer-select__control {
+    width: 146px;
+  }
+
+  .payments-body .cashflow-desktop-filters .btn {
+    padding-inline: 5px;
+  }
+
+  .cashflow-desktop-filters .btn :is(svg, img) {
+    width: 15px;
+    height: 15px;
+  }
+
+  .cashflow-desktop-filters .cashflow-contract-filter {
+    max-width: 118px;
+  }
+
+  .cashflow-desktop-filters .cashflow-view-controls label {
+    gap: 3px;
+  }
+}
+
+@media (max-width: 1050px) {
+  .cashflow-view-controls {
+    gap: 4px 8px;
+    padding: 6px 8px;
+    font-size: 12px;
+  }
+
+  .cashflow-view-controls label {
+    gap: 4px;
+    min-height: 28px;
+    white-space: nowrap;
+  }
+
+  .cashflow-view-controls select {
+    box-sizing: border-box;
+    height: 28px;
+    padding: 2px 4px;
+    font: inherit;
+  }
+}
+
+.cashflow-simple-results {
+  margin: 6px 10px;
+}
+
+.cashflow-simple-results.table-wrapper {
+  overflow-x: auto;
+}
+
+.payments-body .cashflow-simple-results .payments-table {
+  table-layout: auto;
+  min-width: 0;
+  font-variant-numeric: tabular-nums;
+}
+
+.cashflow-simple-results :is(th, td) {
+  white-space: nowrap;
+}
+
+.cashflow-simple-order {
+  color: #9fd3ff;
+}
+
+.payments-body.light .cashflow-simple-order {
+  color: #205883;
+}
+
+.payments-body.light .cashflow-simple-results .payments-table .mini-green {
+  color: #496909 !important;
+}
+
+.payments-body.light .cashflow-simple-results .payments-table .mini-red {
+  color: #984414 !important;
+}
+.cashflow-view-controls .cashflow-contract-filter {
+  max-width: 150px;
+  text-overflow: ellipsis;
+}

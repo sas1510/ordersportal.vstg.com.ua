@@ -1,3 +1,5 @@
+import useOrderPeriodDailyReset from "../hooks/useOrderPeriodDailyReset";
+import { kyivCalendarDate } from "../utils/orderPeriodReset";
 import { loadAdditionalDeliveryRows } from "../utils/additionalDeliveryPdf";
 import OrderSearchAllDates from '../components/Orders/OrderSearchAllDates';
 import { orderMonthPeriod, readOrderReportPeriod, saveOrderReportPeriod } from "../utils/orderReportPeriod";
@@ -33,6 +35,40 @@ import { matchesOrderNumber } from "../utils/matchesOrderNumber";
 import { useLocation, useNavigate } from "react-router-dom";
 
 const ITEMS_PER_LOAD = 100;
+const DATED_ORDER_STATUSES = new Set([
+  "Новий",
+  "В обробці",
+  "Очікуємо підтвердження",
+  "Очікуємо оплату",
+  "Підтверджений",
+]);
+const statusDateFormat = new Intl.DateTimeFormat("uk-UA", {
+  timeZone: "Europe/Kyiv",
+  dateStyle: "short",
+  timeStyle: "short",
+});
+const kyivOffsetFormat = new Intl.DateTimeFormat("en", {
+  timeZone: "Europe/Kyiv",
+  timeZoneName: "longOffset",
+});
+
+function orderTimestamp(value) {
+  if (!/^\d{4}-\d{2}-\d{2}/.test(value ?? "") || Number(value.slice(0, 4)) < 1900) return NaN;
+  const iso = value.replace(" ", "T");
+  if (/(?:Z|[+-]\d{2}:?\d{2})$/i.test(iso)) return Date.parse(iso);
+  const time = iso.length === 10 ? `${iso}T00:00:00` : iso;
+  const utc = Date.parse(`${time}Z`);
+  if (!Number.isFinite(utc)) return NaN;
+  const offset = kyivOffsetFormat.formatToParts(utc).find(part => part.type === "timeZoneName").value.slice(3);
+  return Date.parse(time + offset);
+}
+
+function statusAge(timestamp, now) {
+  const minutes = Math.max(0, Math.floor((now - timestamp) / 60000));
+  const days = Math.floor(minutes / 1440);
+  const hours = Math.floor(minutes / 60) % 24;
+  return `${days ? `${days} д ` : ""}${hours} год ${minutes % 60} хв`;
+}
 const ALL_DEALERS_VALUE = "__ALL__";
 const isDealerGuid = (value) => /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value || "");
 const DEALER_GROUP_VALUES = {
@@ -143,7 +179,6 @@ const AdminPortalOriginal = () => {
   const [restoredPeriod] = useState(() => readOrderReportPeriod(location.search));
   const navigate = useNavigate();
   const [calculationsData, setCalculationsData] = useState([]);
-  const [filteredItems, setFilteredItems] = useState([]);
 
   const [filter, setFilter] = useState({
     status: "Всі",
@@ -268,6 +303,8 @@ const AdminPortalOriginal = () => {
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   const [displayLimit, setDisplayLimit] = useState(ITEMS_PER_LOAD);
+  const [sortDirection, setSortDirection] = useState("newest");
+  const canSortByStatus = Boolean(role) && !["customer", "dealer", "internal_dealer"].includes(role);
 
   const windowWidth = useWindowWidth();
   const isMobile = windowWidth < 1024;
@@ -325,15 +362,9 @@ const AdminPortalOriginal = () => {
     navigate({ pathname: location.pathname, search: params.toString() }, { replace: true });
     setFilter((previous) => ({ ...previous, name: "", status: "Всі" }));
   };
-  const currentMonth = useMemo(
-    () => new Date().getMonth() + 1,
-    [],
-  );
+  const currentMonth = Number(kyivCalendarDate().slice(5, 7));
 
-  const currentYear = useMemo(
-    () => new Date().getFullYear(),
-    [],
-  );
+  const currentYear = Number(kyivCalendarDate().slice(0, 4));
 
   const yearIcon = "/assets/icons/YearIcon.png";
   const plusIcon = "/assets/icons/PlusIcon.png";
@@ -359,6 +390,29 @@ const AdminPortalOriginal = () => {
       dealerGuid === ALL_DEALERS_VALUE ||
       Object.hasOwn(DEALER_GROUP_TO_SQL_VALUE, dealerGuid)
     );
+
+  useOrderPeriodDailyReset(() => {
+    const today = kyivCalendarDate();
+    const year = today.slice(0, 4);
+    const month = Number(today.slice(5, 7));
+    const monthStart = `${year}-${today.slice(5, 7)}-01`;
+    setSelectedYear(year);
+    setAllDealersDateMode("month");
+    setDateFrom(monthStart); setDateTo(today);
+    setAppliedDateFrom(monthStart); setAppliedDateTo(today);
+    setSingleDealerDateMode("year"); setAppliedSingleDealerMode("year");
+    setSingleDealerDateFrom(`${year}-01-01`); setSingleDealerDateTo(today);
+    setAppliedSingleDealerDateFrom(`${year}-01-01`); setAppliedSingleDealerDateTo(`${year}-12-31`);
+    setAppliedSingleDealerYear(year);
+    setFilter(previous => ({ ...previous, month: isAllDealers ? month : 0 }));
+    setDateRangeError("");
+    setOrdersRefreshVersion(version => version + 1);
+    const params = new URLSearchParams(location.search);
+    ["date_from", "date_to", "year", "month"].forEach(key => params.delete(key));
+    if (params.toString() !== location.search.replace(/^\?/, "")) {
+      navigate({ pathname: location.pathname, search: params.toString(), hash: location.hash }, { replace: true });
+    }
+  });
 
   const canUseDealerGroups =
     role === "admin" || role === "director";
@@ -833,20 +887,16 @@ const AdminPortalOriginal = () => {
     location.search,
   ]);
 
-  useEffect(() => {
-    setFilteredItems(
-      getFilteredItems(
-        filter.status,
-        filter.month,
-        filter.name,
-        calculationsData,
-      ).filter((calc) => {
-        const dealer = new URLSearchParams(location.search).get("measurement_dealer");
-        return !dealer || String(calc.measurementDealerId) === dealer;
-      }),
+  const filteredItems = useMemo(() => {
+    const dealer = new URLSearchParams(location.search).get("measurement_dealer");
+    return getFilteredItems(
+      filter.status,
+      filter.month,
+      filter.name,
+      calculationsData,
+    ).filter(
+      (calc) => !dealer || String(calc.measurementDealerId) === dealer,
     );
-
-    setDisplayLimit(ITEMS_PER_LOAD);
   }, [
     filter.status,
     filter.month,
@@ -856,10 +906,21 @@ const AdminPortalOriginal = () => {
     location.search,
   ]);
 
-  const statusSummary = useMemo(() => {
+  useEffect(() => {
+    setDisplayLimit(ITEMS_PER_LOAD);
+  }, [filteredItems]);
+
+  const [statusClock, setStatusClock] = useState(Date.now);
+  useEffect(() => {
+    const timer = setInterval(() => setStatusClock(Date.now()), 60000);
+    return () => clearInterval(timer);
+  }, []);
+
+  const { statusSummary, earliestByStatus } = useMemo(() => {
     const summary = {
       Всі: 0,
       Новий: 0,
+      "Замірник": 0,
       "В обробці": 0,
       "Очікуємо оплату": 0,
       Підтверджений: 0,
@@ -868,6 +929,15 @@ const AdminPortalOriginal = () => {
       Готовий: 0,
       Відвантажений: 0,
       Відмова: 0,
+    };
+
+    const earliest = {};
+    const trackEarliest = (status, date) => {
+      if (!DATED_ORDER_STATUSES.has(status)) return;
+      const timestamp = orderTimestamp(date);
+      if (Number.isFinite(timestamp) && (earliest[status] === undefined || timestamp < earliest[status])) {
+        earliest[status] = timestamp;
+      }
     };
 
     calculationsData.forEach((calc) => {
@@ -879,6 +949,8 @@ const AdminPortalOriginal = () => {
         const calculationStatus = calc.status || "Новий";
         if (summary[calculationStatus] !== undefined) {
           summary[calculationStatus] += 1;
+          // Creation is the entry time for a new calculation.
+          trackEarliest(calculationStatus, calculationStatus === "Новий" ? calc.dateRaw ?? calc.date : calc.statusSince);
         }
       }
 
@@ -888,11 +960,15 @@ const AdminPortalOriginal = () => {
           summary[order.status] !== undefined
         ) {
           summary[order.status] += 1;
+          const statusSince = order.statusSince ?? (
+            order.status === "Очікуємо оплату" ? order.awaitingPaymentSince : null
+          );
+          trackEarliest(order.status, statusSince);
         }
       });
     });
 
-    return summary;
+    return { statusSummary: summary, earliestByStatus: earliest };
   }, [calculationsData]);
 
   const monthSummary = useMemo(() => {
@@ -928,9 +1004,6 @@ const AdminPortalOriginal = () => {
       previous.filter((item) => item.id !== id),
     );
 
-    setFilteredItems((previous) =>
-      previous.filter((item) => item.id !== id),
-    );
   }, []);
 
   const handleEditCalculation = useCallback((calculation) => {
@@ -991,11 +1064,27 @@ const AdminPortalOriginal = () => {
   const sortedItems = useMemo(
     () =>
       [...filteredItems].sort(
-        (first, second) =>
-          new Date(second.dateRaw) -
-          new Date(first.dateRaw),
+        (first, second) => {
+          const byStatus = canSortByStatus && sortDirection.startsWith("status-");
+          const dateFor = (calculation) => {
+            if (!byStatus) return orderTimestamp(calculation.dateRaw ?? calculation.date);
+            const dates = (calculation.orders || []).map(order => orderTimestamp(
+              order.statusSince ?? (order.status === "Очікуємо оплату" ? order.awaitingPaymentSince : null),
+            )).filter(Number.isFinite);
+            if (dates.length) return Math.max(...dates);
+            if ((calculation.orders || []).length === 0 && (calculation.status || "Новий") === "Новий") {
+              return orderTimestamp(calculation.dateRaw ?? calculation.date);
+            }
+            return orderTimestamp(calculation.statusSince);
+          };
+          const firstDate = dateFor(first);
+          const secondDate = dateFor(second);
+          if (!Number.isFinite(firstDate)) return Number.isFinite(secondDate) ? 1 : 0;
+          if (!Number.isFinite(secondDate)) return -1;
+          return sortDirection.endsWith("oldest") ? firstDate - secondDate : secondDate - firstDate;
+        },
       ),
-    [filteredItems],
+    [filteredItems, sortDirection, canSortByStatus],
   );
 
   const delivery = useDeliveries(sortedItems, calculationsData);
@@ -1337,6 +1426,21 @@ const AdminPortalOriginal = () => {
                 )}
               </div>
             )}
+            <label className="orders-date-sort">
+              <select aria-label="Сортування за датою" value={sortDirection} onChange={(event) => {
+                setSortDirection(event.target.value);
+                setDisplayLimit(ITEMS_PER_LOAD);
+              }}>
+                <option value="newest">Від нових до старих</option>
+                <option value="oldest">Від старих до нових</option>
+                {canSortByStatus && (
+                  <optgroup label="За датою зміни статусу">
+                    <option value="status-newest">Зміна статусу · новіші</option>
+                    <option value="status-oldest">Зміна статусу · старіші</option>
+                  </optgroup>
+                )}
+              </select>
+            </label>
         </div>
         </div>
       </div>
@@ -1497,6 +1601,7 @@ const AdminPortalOriginal = () => {
                     icon: newCalcIcon,
                     statusKey: "Новий",
                   },
+
                   {
                     id: "processing",
                     label: t("order_status.processing"),
@@ -1553,6 +1658,12 @@ const AdminPortalOriginal = () => {
                     statusKey: "Відвантажений",
                   },
                   {
+                    id: "measurement",
+                    label: "Замірник",
+                    icon: newCalcIcon,
+                    statusKey: "Замірник",
+                  },
+                  {
                     id: "rejected",
                     label: t(
                       "portal_calc.filter_labels.rejected",
@@ -1569,6 +1680,7 @@ const AdminPortalOriginal = () => {
                   }) => (
                     <li
                       key={id}
+                      data-status={statusKey}
                       className={`filter-item text-[#fff] row ${
                         filter.status ===
                         statusKey
@@ -1595,6 +1707,12 @@ const AdminPortalOriginal = () => {
 
                       <span className="w-100">
                         {label}
+                        {earliestByStatus[statusKey] !== undefined && (
+                          <small className="order-status-since">
+                            {statusDateFormat.format(earliestByStatus[statusKey])}
+                            {" · "}{statusAge(earliestByStatus[statusKey], statusClock)}
+                          </small>
+                        )}
                       </span>
 
                       <span
@@ -1640,6 +1758,7 @@ const AdminPortalOriginal = () => {
                 itemsToShow.map((calc) =>
                   isMobile ? (
                     <CalculationItemMobile
+                      compact
                       key={calc.id}
                       calc={calc}
                       isExpanded={

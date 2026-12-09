@@ -19,6 +19,8 @@ SECRET_KEY = config('SECRET_KEY')
 DEBUG = False  # Set to False in production
 # Local deployment address is configured once in backend/.env.
 ORDER_READINESS_VNEXT = config('ORDER_READINESS_VNEXT', default=False, cast=bool)
+OPERATOR_TELEGRAM_COPY_CHAT_ID = config('OPERATOR_TELEGRAM_COPY_CHAT_ID', default=0, cast=int)
+NOTIFICATION_TELEGRAM_BOT_TOKEN = config('NOTIFICATION_TELEGRAM_BOT_TOKEN', default='')
 PORTAL_LOCAL_IP = config('PORTAL_LOCAL_IP', default='127.0.0.1').strip()
 PORTAL_LOCAL_ORIGIN = f'http://{PORTAL_LOCAL_IP}'
 ALLOWED_HOSTS = config('ALLOWED_HOSTS', default='', cast=Csv())
@@ -297,6 +299,10 @@ CELERY_TASK_SERIALIZER = 'json'
 
 
 CELERY_BEAT_SCHEDULE = {
+    'cleanup-portal-notifications': {
+        'task': 'cleanup_portal_notifications',
+        'schedule': crontab(hour=3, minute=0),
+    },
     'pending-measurement-order-notifications': {
         'task': 'enqueue_pending_measurement_order_notifications',
         'schedule': 300.0,

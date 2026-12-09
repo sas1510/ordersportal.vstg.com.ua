@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import { buildCashFlowGroups } from './cashFlowGroups.js';
+import { buildCashFlowGroups, detectPaymentChannel, matchesCashFlow } from './cashFlowGroups.js';
 const row = (overrides = {}) => ({ Date: '2026-10-23T16:30:11', RegistrarId: 'payment',
   LineNumber: 1, FinalDogovor: 'main', DogovorCustomer: 'main', FinalDogovorName: 'Основний',
   Currency: 'UAH', Currency_2: 'грн', DocumentType: 'ППВход', FlowDirection: 'Прихід',
@@ -91,4 +91,21 @@ test('main contract outgoing cash is visible without a daily summary', () => {
   assert.equal(Object.values(group.documentGroups)[0].totalExpense, 500);
   assert.deepEqual(group.contractSummary, {});
   assert.deepEqual(group.initialContracts, {});
+});
+
+test('channel filter separates order allocations from bank and cash movements', () => {
+  const bank = row({ DocumentType: 'ППВход', FlowDirection: 'Прихід' });
+  const allocation = { ...bank, OrderNumber: '45-184622' };
+  const cash = row({ DocumentType: 'РКО', FlowDirection: 'Розхід' });
+  const movements = [bank, allocation, cash];
+  assert.deepEqual(movements.filter(item => matchesCashFlow(item, 'income', 'bank')), [bank]);
+  assert.deepEqual(movements.filter(item => matchesCashFlow(item, 'income', 'order')), [allocation]);
+  assert.deepEqual(movements.filter(item => matchesCashFlow(item, 'expense', 'cash')), [cash]);
+});
+
+test('an advance debit without an order has no bank channel', () => {
+  const debit = row({ DocumentType: 'ППИсход', FlowDirection: 'Витрата' });
+  assert.equal(detectPaymentChannel(debit), 'none');
+  assert.equal(matchesCashFlow(debit, 'expense', 'bank'), false);
+  assert.equal(matchesCashFlow(debit, 'expense', ''), true);
 });

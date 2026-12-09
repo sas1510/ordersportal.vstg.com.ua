@@ -12,8 +12,10 @@ def cleanup_portal_notifications():
     now = timezone.now()
     oldest = now.astimezone(ZoneInfo("Europe/Kyiv")).date() - timedelta(days=7)
     deliveries, _ = DeliveryNotificationReceipt.objects.filter(delivery_key__lt=f"{oldest.isoformat()}T00:00").delete()
-    automatic = ChatMessage.objects.filter(is_notification=True, is_read=True, event_type="ORDER_STUCK_REMINDER")
-    automatic.filter(notification_read_at__isnull=True).update(notification_read_at=now)
-    notifications, _ = automatic.filter(notification_read_at__lt=now - timedelta(days=7)).delete()
-    logger.info("Portal notification cleanup: deliveries=%s automatic=%s", deliveries, notifications)
+    expired = ChatMessage.objects.filter(is_notification=True, timestamp__lte=now - timedelta(days=14))
+    notifications = 0
+    while ids := list(expired.order_by("pk").values_list("pk", flat=True)[:500]):
+        _, deleted = expired.filter(pk__in=ids).delete()
+        notifications += deleted.get(ChatMessage._meta.label, 0)
+    logger.info("Portal notification cleanup: deliveries=%s notifications=%s", deliveries, notifications)
     return {"deliveries": deliveries, "notifications": notifications}

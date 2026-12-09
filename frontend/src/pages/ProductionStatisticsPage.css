@@ -745,25 +745,30 @@
 @media (max-width: 1180px) {
   .production-design__kpi { grid-template-columns: 317px minmax(0, 1fr); }
   .production-design__summary-stack { grid-column: 1 / -1; grid-template-columns: 1fr 1fr; grid-template-rows: minmax(141px, auto); }
-  .production-design__hero { min-height: 205px; }
-  .production-design__filters { position: absolute; left: 32px; bottom: 24px; }
+  .production-design__hero { flex-direction: column; min-height: 0; }
+  .production-design__filters {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    width: 100%;
+    min-width: 0;
+  }
+  .production-design__filters-stack,
+  .production-design__date-range input { min-width: 0; }
+  .production-design__filters > button { max-width: 100%; }
   .production-design__hero::after { opacity: .4; }
 }
 @media (max-width: 900px) {
   .production-design__dashboard-grid { grid-template-columns: 1fr; }
   .production-design__abc-column { grid-template-columns: repeat(3, 1fr); grid-template-rows: auto; }
   .production-design__fastest-grid { grid-template-columns: 1fr; }
-  .production-design__hero { min-height: 285px; }
-  .production-design__filters { flex-wrap: wrap; }
   .production-design__dealer { width: 100%; }
   .production-design__abc-column { grid-template-columns: 1fr; }
   .production-design__dealer-regions { grid-template-columns: 1fr; }
 }
 @media (max-width: 620px) {
   .production-design { width: min(100% - 24px, 1329px); padding-top: 20px; }
-  .production-design__hero { min-height: 390px; padding: 24px; }
   .production-design__hero h1 { font-size: 25px; line-height: 31px; }
-  .production-design__filters { right: 24px; left: 24px; bottom: 22px; gap: 10px; }
   .production-design__filters label { width: 100%; justify-content: space-between; }
   .production-design__filters input { flex: 1; }
   .production-design__filters button { width: 100%; }
@@ -3787,4 +3792,35 @@
   font-size: min(.72em, 22px);
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
+}
+
+.production-design__orders .production-design__order-pdf-link {
+  background: none;
+  border: 0;
+  padding: 0;
+  color: inherit;
+  font: inherit;
+  font-weight: 700;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.production-design__orders .production-design__order-pdf-link:is(:hover, :focus-visible) {
+  text-decoration-thickness: 2px;
+}
+
+@media (max-width: 720px) {
+  .production-ring-card--figma .production-ring-card__figma-line--delay-diagonal {
+    display: none;
+  }
+}
+
+.production-design__orders { position: relative; }
+.production-design__orders > .production-design__orders-close {
+  position: absolute;
+  inset: 16px 16px auto auto;
+  transform: none;
+}
+.production-design__orders > .production-design__panel-heading {
+  padding-inline-end: 42px;
 }

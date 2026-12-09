@@ -28,6 +28,8 @@ export default React.memo(function OrderDetailsDesktop({ order }) {
 
   const getStatusStyle = useCallback((status) => {
     switch (status) {
+      case "Замірник":
+            return "order-status--measurement";
       case "Новий":
       case "В обробці":
         return "text-WS---DarkBlue";
@@ -195,6 +197,7 @@ export default React.memo(function OrderDetailsDesktop({ order }) {
   const translatedStatus = useMemo(() => {
   const statusMap = {
     "Новий": t("order_status.new"),
+    "Замірник": "Замірник",
     "В обробці": t("order_status.processing"),
     "Очікуємо оплату": t("order_status.waiting_payment"),
     "Очікуємо підтвердження": t("order_status.waiting_confirmation"),

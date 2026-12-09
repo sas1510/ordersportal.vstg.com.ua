@@ -41,7 +41,7 @@ def dealer_reconciliation(request):
                 return Response({'detail':'Спочатку сформуйте звіт.'},status=400)
             start,end,activity=parse_period(request.GET,timezone.localdate())
             if request.GET.get('daily')=='1':
-                daily_key = f'daily:v2:{start}:{end}:{activity}'
+                daily_key = f'daily:v3:{start}:{end}:{activity}'
                 try:
                     report = cache.get(daily_key)
                 except Exception:

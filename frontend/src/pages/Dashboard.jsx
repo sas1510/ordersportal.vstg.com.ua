@@ -1,4 +1,6 @@
-import { lazy, useEffect, useState } from "react";
+import DashboardPeriodPicker from "./DashboardPeriodPicker";
+import { getDashboardComparisonPeriod } from "../utils/comparisonPeriod";
+import { lazy, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router-dom";
 import axiosInstance from "../api/axios";
 import { useAuthGetRole } from "../hooks/useAuthGetRole";
@@ -71,31 +73,53 @@ function MyOrdersOverview({ dateFrom, dateTo, monthControls }) {
 
 export default function Dashboard({ variant = "classic" }) {
   const { isDealer, isBackoffice, role, user } = useAuthGetRole();
-  const [year, month, day] = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Kyiv' })
+  const [year, month, day] = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Kiev' })
     .format(new Date()).split('-').map(Number);
   const [offset, setOffset] = useState(0);
+  const [comparison, setComparison] = useState("");
+  const [draftComparison, setDraftComparison] = useState("");
+  const today = `${year}-${String(month).padStart(2, "0")}-${String(day).padStart(2, "0")}`;
+  const [customPeriod, setCustomPeriod] = useState(null);
+  const [draftPeriod, setDraftPeriod] = useState({ from: today.slice(0, 7) + "-01", to: today });
+  const canCompareMonths = role === "admin";
+  const profileMonths = useMemo(() => Array.from({ length: month }, (_, index) => {
+    const start = new Date(year, index, 1);
+    const end = new Date(year, index + 1, 0);
+    const prefix = start.getFullYear() + '-' + String(start.getMonth() + 1).padStart(2, '0');
+    return { from: prefix + '-01', to: prefix + '-' + String(index === month - 1 ? day : end.getDate()).padStart(2, '0'), label: start.toLocaleDateString('uk-UA', { month: 'short' }) };
+  }), [year, month, day]);
   if (!isDealer && !isBackoffice) return null;
 
   const monthStart = new Date(year, month - 1 + offset, 1);
   const monthEnd = new Date(year, month + offset, 0);
   const datePrefix = monthStart.getFullYear() + '-' + String(monthStart.getMonth() + 1).padStart(2, '0');
-  const dateFrom = datePrefix + '-01';
-  const dateTo = datePrefix + '-' + String(offset === 0 ? day : monthEnd.getDate()).padStart(2, '0');
+  const dateFrom = customPeriod?.from || datePrefix + '-01';
+  const dateTo = customPeriod?.to || datePrefix + '-' + String(offset === 0 ? day : monthEnd.getDate()).padStart(2, '0');
   const monthControls = <div className="dashboard-month-controls" role="group" aria-label="Місяць дашборда">
     <button type="button" aria-pressed={offset === -1} onClick={() => setOffset(-1)}>Попередній місяць</button>
     <button type="button" aria-pressed={offset === 0} onClick={() => setOffset(0)}>Поточний місяць</button>
   </div>;
-  const profileMonths = Array.from({ length: month }, (_, index) => {
-    const start = new Date(year, index, 1);
-    const end = new Date(year, index + 1, 0);
-    const prefix = start.getFullYear() + '-' + String(start.getMonth() + 1).padStart(2, '0');
-    return { from: prefix + '-01', to: prefix + '-' + String(index === month - 1 ? day : end.getDate()).padStart(2, '0'), label: start.toLocaleDateString('uk-UA', { month: 'short' }) };
-  });
-  const periodProps = { dashboardPeriod: { from: dateFrom, to: dateTo }, monthControls, profileMonths };
+  const comparisonPeriod = canCompareMonths ? getDashboardComparisonPeriod(comparison, dateFrom, today, dateTo) : null;
+  const comparisonControls = canCompareMonths && <DashboardPeriodPicker
+    draftPeriod={draftPeriod} setDraftPeriod={setDraftPeriod}
+    draftComparison={draftComparison} setDraftComparison={setDraftComparison}
+    dateFrom={dateFrom} dateTo={dateTo} today={today} comparisonPeriod={comparisonPeriod}
+    onApply={() => {
+      setCustomPeriod({ ...draftPeriod });
+      setComparison(draftComparison);
+    }}
+  />;
+  const periodProps = {
+    compactPeriodToolbar: canCompareMonths,
+    dashboardPeriod: { from: dateFrom, to: dateTo },
+    monthControls: <>{comparisonControls || monthControls}</>,
+    comparisonPeriod,
+    profileMonths,
+  };
 
   const overview = isDealer
-    ? (hasFinanceAccess(user) ? <ProductionStatisticsPage summaryOnly summaryVariant={variant} key={dateFrom} {...periodProps} /> : <MyOrdersOverview key={dateFrom} {...{ dateFrom, dateTo, monthStart, monthControls }} />)
-    : <ProductionStatisticsPage portfolio allDealers={role === "admin"} summaryVariant={variant} key={dateFrom} {...periodProps} />;
+    ? (hasFinanceAccess(user) ? <ProductionStatisticsPage summaryOnly summaryVariant={variant} key={`${dateFrom}:${dateTo}`} {...periodProps} /> : <MyOrdersOverview key={`${dateFrom}:${dateTo}`} {...{ dateFrom, dateTo, monthStart, monthControls }} />)
+    : <ProductionStatisticsPage portfolio allDealers={role === "admin"} summaryVariant={variant} key={`${dateFrom}:${dateTo}`} {...periodProps} />;
 
   return <>
     {overview}

@@ -3,11 +3,11 @@ export function overdueProduction(order, now = Date.now()) {
   // date as its current plan, falling back to the original planning range.
   const productionDeadline = Number.isFinite(Date.parse(order.factProductionMax || ""))
     ? order.factProductionMax : order.planProductionMax;
-  const dates = [productionDeadline, order.planReadyMax, order.dateDelay].map((value) => value ? Date.parse(value) : NaN).filter(Number.isFinite);
+  const dates = [productionDeadline, order.planReadyMax].map((value) => value ? Date.parse(value) : NaN).filter(Number.isFinite);
   if (!dates.length) return { deadline: null, daysLate: null, delayBucket: "" };
   const deadline = Math.max(...dates);
   const calendarDay = (stamp) => {
-    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Kyiv", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(stamp));
+    const parts = new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Kiev", year: "numeric", month: "2-digit", day: "2-digit" }).formatToParts(new Date(stamp));
     const get = (key) => Number(parts.find((part) => part.type === key).value);
     return Date.UTC(get("year"), get("month") - 1, get("day"));
   };
@@ -18,7 +18,7 @@ export function overdueProduction(order, now = Date.now()) {
 
 export function buildOperationalReport(calculations, now = Date.now(), period) {
   const day = 86400000;
-  const kyivDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Kyiv" });
+  const kyivDay = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Kiev" });
   const dealers = new Map();
   const deliveries = [], risks = [];
   const seen = new Set();
@@ -34,7 +34,7 @@ export function buildOperationalReport(calculations, now = Date.now(), period) {
       if (Number.isFinite(created)) {
         dealer.orders++;
         dealer.last = Math.max(dealer.last, created);
-        dealer.months.add(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Kyiv", year: "numeric", month: "2-digit" }).format(new Date(created)));
+        dealer.months.add(new Intl.DateTimeFormat("en-CA", { timeZone: "Europe/Kiev", year: "numeric", month: "2-digit" }).format(new Date(created)));
       }
       const currency = order.currency || "Валюта не вказана";
       dealer.debts[currency] = (dealer.debts[currency] || 0) + Math.max(0, Number(order.amount || 0) - Number(order.paid || 0));

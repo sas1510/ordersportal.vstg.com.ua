@@ -4044,6 +4044,115 @@ body.dark-theme .sidebar-header button:hover .portal-service-icon {
 }
 
 
+.portal-body .orders-date-sort {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-inline-start: 8px;
+}
+
+.portal-orders-page .pagination-container {
+  --order-filter-height: 28px;
+}
+
+.portal-orders-page .by-month-pagination-wrapper .pagination-container :is(
+  .date-filter-mode-switch,
+  .year-select-minimal,
+  .date-period-input,
+  .date-filter-search-button,
+  .orders-date-sort select
+) {
+  box-sizing: border-box;
+  height: var(--order-filter-height);
+  min-height: var(--order-filter-height);
+}
+
+.portal-body .orders-date-sort select {
+  font: inherit;
+  color: inherit;
+  background: var(--header-profile-bg, #383632);
+  border: 1px solid var(--header-accent, #6b98bf);
+  border-radius: 5px;
+  padding: 2px 7px;
+  max-width: 100%;
+  cursor: pointer;
+}
+
+.portal-body .orders-date-sort select:focus-visible {
+  outline: 2px solid var(--header-accent, #6b98bf);
+  outline-offset: 2px;
+}
+
+body.dark-theme .orders-date-sort select {
+  color-scheme: dark;
+}
+
+@media (max-width: 440px) {
+  .portal-orders-page .pagination-container {
+    --order-filter-height: 26px;
+  }
+
+  .portal-orders-page .pagination-container > .mobile-sidebar-toggle,
+  .portal-orders-page .pagination-container > .date-filter-mode-switch {
+    order: -2;
+  }
+
+  .portal-orders-page .pagination-container > .orders-date-sort {
+    order: -1;
+    min-width: 0;
+    margin-inline-start: 0;
+  }
+
+  .portal-orders-page .pagination-container > .orders-date-sort select {
+    font-size: 13px;
+    line-height: 1.2;
+  }
+}
+
+@supports (appearance: base-select) {
+  .portal-body .orders-date-sort select,
+  .portal-body .orders-date-sort select::picker(select) {
+    appearance: base-select;
+  }
+
+  .portal-body .orders-date-sort select::picker(select) {
+    margin-top: 4px;
+    padding: 3px;
+    color: var(--header-text, inherit);
+    background: var(--header-profile-bg, #383632);
+    border: 1px solid var(--header-accent, #6b98bf);
+    border-radius: 5px;
+  }
+
+  .portal-body .orders-date-sort option {
+    padding: 5px 7px;
+    border-radius: 3px;
+  }
+
+  .portal-body .orders-date-sort option:checked {
+    background: var(--header-accent, #6b98bf);
+    color: var(--header-active-text, #fff);
+    font-weight: 600;
+  }
+
+  .portal-body .orders-date-sort option:not(:checked):is(:hover, :focus-visible) {
+    background: color-mix(in srgb, currentColor 12%, transparent);
+  }
+}
+
+.portal-body .content-filter .filter li[data-status] .w-100:has(> .order-status-since) {
+  line-height: 1.1;
+}
+
+.portal-body .content-filter .filter li[data-status] .order-status-since {
+  display: block;
+  margin-top: 0;
+  font-size: 0.68em;
+  line-height: 1.15;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
 .portal-body .content-filter .filter li.additional-order-filter-item {
   background: transparent;
 }

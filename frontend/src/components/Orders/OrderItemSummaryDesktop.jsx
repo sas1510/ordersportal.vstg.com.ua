@@ -1,4 +1,4 @@
-import AdditionalItemsMetric from "./AdditionalItemsMetric";
+import AdditionalItemsMetric, { CopyOrderAmount, CopyOrderNumber } from "./AdditionalItemsMetric";
 // ================= OrderItemSummary.jsx =================
 import React, { useCallback, useMemo, useState, useEffect } from "react";
 import OrderDetailsDesktop from "./OrderDetailsDesktop";
@@ -35,7 +35,7 @@ export default React.memo(function OrderItemSummaryDesktop({
   const { addNotification } = useNotification();
   const { isAdmin, isBackoffice, isManager, isReadOnly, canManageAfterSales } = useAuthGetRole();
   const canViewFinance = hasFinanceAccess();
-  const canConfirmOrder = !isReadOnly && (!isBackoffice || isManager || isAdmin);
+
   const canPayOrder = !isReadOnly && (!isBackoffice || isManager || isAdmin);
 
   const [isExpanded, setIsExpanded] = useState(false);
@@ -57,6 +57,7 @@ export default React.memo(function OrderItemSummaryDesktop({
 
   const orderNumber = String(order?.number || "").trim();
   const isSketchOrder = orderNumber.startsWith("34-");
+  const canConfirmOrder = !isSketchOrder && !isReadOnly && (!isBackoffice || isManager || isAdmin);
   const opensPdfFromNumber = Boolean(orderNumber);
   const isSketchConfirmed = order?.status === "Ескіз підтверджено";
 
@@ -170,6 +171,8 @@ export default React.memo(function OrderItemSummaryDesktop({
 
   const getStatusClass = useCallback((status) => {
     switch (status) {
+      case "Замірник":
+            return "order-status--measurement";
       case "Новий":
         return "text-WS---DarkBlue";
 
@@ -527,10 +530,16 @@ export default React.memo(function OrderItemSummaryDesktop({
               </span>
 
               <div
-                className={"text-[15px] text-bold mt-0.5 " + (opensPdfFromNumber ? "order-number-pdf-link" : "")}
-                onClick={opensPdfFromNumber ? openOrderPdf : undefined}
+                className={"text-[15px] text-bold mt-0.5 "}
               >
-                № {orderNumber}
+                <span
+                  className={opensPdfFromNumber ? "order-number-pdf-link" : undefined}
+                  onClick={opensPdfFromNumber ? openOrderPdf : undefined}
+                >
+                  № {orderNumber}
+                </span>
+                {orderNumber && <AdditionalItemsMetric orders={[order]} calculationOrders={siblingOrders} showDetails suffix />}
+                {orderNumber && <CopyOrderNumber order={order} />}
               </div>
 
               {/* {order?.linkedOrderNumber && (
@@ -570,7 +579,7 @@ export default React.memo(function OrderItemSummaryDesktop({
               </div>
             </div>
           </div>
-      <AdditionalItemsMetric orders={[order]} compact />
+      <AdditionalItemsMetric orders={[order]} calculationOrders={siblingOrders} showDetails compact />
     </div>
         </div>
 
@@ -605,7 +614,10 @@ export default React.memo(function OrderItemSummaryDesktop({
     />
 
     <div className="text-WS---DarkGreen order-summary-amount-text font-bold text-[15px]">
-      {formatMoney2(order?.amount, order?.currency)}
+      <span className="order-amount-with-copy">
+        {formatMoney2(order?.amount, order?.currency)}
+        <CopyOrderAmount amount={order?.amount} />
+      </span>
     </div>
   </div>
 </div>

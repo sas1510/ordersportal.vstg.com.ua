@@ -36,6 +36,8 @@ class MediaResourceSerializer(serializers.ModelSerializer):
     # =========================================================
     def to_representation(self, instance):
         representation = super().to_representation(instance)
+        if self.context.get("metadata_only"):
+            return representation
         
         # Перетворення бінарних даних файлу в Base64 для фронтенду
         if instance.resource_type == MediaResource.ResourceType.FILE and instance.file_data:

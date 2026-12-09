@@ -91,3 +91,14 @@
     word-break: normal;
   }
 }
+
+body:not(.dark-theme) :is(.portal-header-dealer, .header-admin-layout) .header-desktop-nav [data-header-primary="true"] {
+  color: #172d40 !important;
+  -webkit-text-fill-color: currentColor !important;
+}
+body:not(.dark-theme) :is(.portal-header-dealer, .header-admin-layout) .header-desktop-nav [data-header-primary="true"] > span {
+  -webkit-text-stroke: 0;
+}
+body:not(.dark-theme) :is(.portal-header-dealer, .header-admin-layout) .header-desktop-nav [data-header-primary="true"] > svg {
+  color: inherit;
+}

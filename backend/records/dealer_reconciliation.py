@@ -11,6 +11,7 @@ BRANCH='0X9B5190B11C14DEB211EF7996002876F9'
 RUTA='0X9D1C002590633BB311E18EEADB8B7114'
 ORG='0XA88A001B214EEE7A11E15373F04D8182'
 STATE='0X99B94EA6CCA98189497428BD64C2692D'
+PENDING_EXCLUDED_STATES = {'0X91618BA8D8C91242425CCC244564E77B', '0XB39646D7043933E945715ED8D9452F32'}
 
 def key(value):
     if isinstance(value,(bytes,bytearray,memoryview)):
@@ -257,7 +258,7 @@ def assemble_report(directory,orders,links,applications,seed,start,end,activity,
     if daily:
         for guid, app in new_apps.items():
             next_day = date.fromisoformat(str(app['ApplicationDate'])[:10]) + timedelta(days=1)
-            if str(app['ApplicationDate'])[:10] == (start-timedelta(days=1)).isoformat() and not any(
+            if key(app.get('StateGUID')) not in PENDING_EXCLUDED_STATES and str(app['ApplicationDate'])[:10] == (start-timedelta(days=1)).isoformat() and not any(
                 str(unique[og]['OrderDate'])[:10] <= end.isoformat() for og in linked[guid]
             ):
                 previous_pending.append({**_document(app, 'application', labels), 'dealerGuid': key(app['DealerGUID']),

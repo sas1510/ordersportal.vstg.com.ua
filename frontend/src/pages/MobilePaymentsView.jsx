@@ -456,6 +456,8 @@ import AutoTranslatedText from "../components/AutoTranslatedText";
 import { AppIcon } from "../components/Icons/AppIcon";
 
 const MobilePaymentsView = ({
+  viewControls,
+  simpleResults,
   groups,
   formatCurrency,
   detectPaymentChannel,
@@ -614,7 +616,8 @@ const MobilePaymentsView = ({
       </div>
 
       {/* ================= LIST ================= */}
-      <div className="mobile-groups-list">
+      {viewControls}
+      {simpleResults || <div className="mobile-groups-list">
         {groups.length === 0 && (
           <div className="mobile-empty">{t('common.no_data')}</div>
         )}
@@ -850,7 +853,7 @@ const MobilePaymentsView = ({
             </div>
           </div>
         ))}
-      </div>
+      </div>}
       {showScrollTop && (
         <button
           className="mobile-scroll-top"

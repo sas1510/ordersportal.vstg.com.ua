@@ -465,6 +465,10 @@ def check_and_send_telegram_notification(self, message_id, recipient_guid_str, t
             except Exception:
                 logger.warning("Could not resolve Telegram copy recipients in check_and_send_telegram_notification", exc_info=True)
 
+            copy_chat_id = settings.OPERATOR_TELEGRAM_COPY_CHAT_ID
+            if copy_chat_id and copy_chat_id not in target_chat_ids:
+                target_chat_ids.append(copy_chat_id)
+
             if not target_chat_ids:
                 return "No Telegram IDs found for recipient or copy recipients"
 

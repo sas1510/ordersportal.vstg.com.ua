@@ -1,4 +1,7 @@
+from django.http import HttpResponse
 from rest_framework import viewsets, status
+from rest_framework.decorators import action
+from rest_framework.exceptions import NotFound
 from rest_framework.response import Response
 from .models import MediaCategory, MediaResource
 from .serializers import MediaCategorySerializer, MediaResourceSerializer
@@ -122,7 +125,28 @@ class MediaResourceViewSet(viewsets.ModelViewSet):
             type_list = types.split(',')
             queryset = queryset.filter(resource_type__in=type_list)
             
+        if self._metadata_only():
+            queryset = queryset.defer("file_data")
         return queryset
+
+    def _metadata_only(self):
+        return self.action == "list" and self.request.query_params.get("metadata_only") == "1"
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context["metadata_only"] = self._metadata_only()
+        return context
+
+    @action(detail=True, methods=["get"])
+    def download(self, request, pk=None):
+        resource = self.get_object()
+        if resource.resource_type != MediaResource.ResourceType.FILE or not resource.file_data:
+            raise NotFound()
+        return HttpResponse(
+            resource.file_data,
+            content_type="application/octet-stream",
+            headers={"Content-Disposition": "attachment", "X-Content-Type-Options": "nosniff"},
+        )
 
     def _pack_localized_data(self, data, instance=None):
         """

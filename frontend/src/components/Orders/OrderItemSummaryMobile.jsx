@@ -1,4 +1,4 @@
-import AdditionalItemsMetric from "./AdditionalItemsMetric";
+import AdditionalItemsMetric, { CopyOrderAmount, CopyOrderNumber } from "./AdditionalItemsMetric";
 import React, { useState, useCallback, useMemo, useEffect } from "react";
 
 import ConfirmModal from "./ConfirmModal";
@@ -23,6 +23,7 @@ import { useTranslation } from "react-i18next";
 
 
 export default React.memo(function OrderItemSummaryMobile({
+  compact = false,
   order,
   siblingOrders = [],
   contractorGuid,
@@ -68,11 +69,12 @@ export default React.memo(function OrderItemSummaryMobile({
   const [claimOrderNumber, setClaimOrderNumber] = useState("");
   const { isAdmin, isBackoffice, isManager, isReadOnly, canManageAfterSales } = useAuthGetRole();
   const canViewFinance = hasFinanceAccess();
-  const canConfirmOrder = !isReadOnly && (!isBackoffice || isManager || isAdmin);
+
   const canPayOrder = !isReadOnly && (!isBackoffice || isManager || isAdmin);
 
   const orderNumber = String(order?.number || "").trim();
   const isSketchOrder = orderNumber.startsWith("34-");
+  const canConfirmOrder = !isSketchOrder && !isReadOnly && (!isBackoffice || isManager || isAdmin);
   const opensPdfFromNumber = Boolean(orderNumber);
   const isSketchConfirmed = order?.status === "Ескіз підтверджено";
 
@@ -140,6 +142,7 @@ export default React.memo(function OrderItemSummaryMobile({
   const translatedStatus = useMemo(() => {
   const statusMap = {
     "Новий": t("order_status.new"),
+    "Замірник": "Замірник",
     "В обробці": t("order_status.processing"),
     "Очікуємо підтвердження": t("order_status.waiting_confirmation"),
     "Очікуємо оплату": t("order_status.waiting_payment"),
@@ -197,7 +200,9 @@ export default React.memo(function OrderItemSummaryMobile({
 
   const getStatusClass = useCallback((status) => {
       switch (status) {
-        case "Новий":
+        case "Замірник":
+            return "order-status--measurement";
+      case "Новий":
   
   
           return "text-WS---DarkBlue";
@@ -450,6 +455,12 @@ export default React.memo(function OrderItemSummaryMobile({
     return dateText + " \u043e " + hours + ":" + minutes;
   }, [order?.status, order?.plannedDeliveryDateTime, order?.PlannedDeliveryDateTime]);
 
+  const inlineFast = compact && !hasActionButtons;
+  const fastBadge = !isSketchOrder && <div className="summary-item order-fast-final" title={dateDiffStatus ? t("order_mobile.fast_order.fast") : t("order_mobile.fast_order.slow")}>
+          <span className="order-fast-label">{t("order_mobile.fast_order.title_1")}<br />{t("order_mobile.fast_order.title_2")}</span>
+          {dateDiffStatus !== null && <img src={speedIcon} alt="" className={`order-fast-icon ${dateDiffStatus ? "order-fast-icon--positive" : "order-fast-icon--negative"}`} />}
+        </div>;
+
   return (
     <div className="order-item flex flex-col w-full gap-0 !border-0">
     
@@ -467,10 +478,16 @@ export default React.memo(function OrderItemSummaryMobile({
             <div className="flex  flex-col gap-[6px] no-wrap w-full">
   
               <div
-                className={"text-[15px] w-full font-bold pb-1 no-wrap text-WS---DarkGrey border-bottom leading-tight " + (opensPdfFromNumber ? "order-number-pdf-link" : "")}
-                onClick={opensPdfFromNumber ? openOrderPdf : undefined}
+                className={"order-mobile-number-line w-full font-bold pb-1 text-WS---DarkGrey border-bottom leading-tight"}
               >
-                № {order.number}
+                <span
+                  className={opensPdfFromNumber ? "order-number-pdf-link" : undefined}
+                  onClick={opensPdfFromNumber ? openOrderPdf : undefined}
+                >
+                  № {order.number}
+                </span>
+                {orderNumber && <AdditionalItemsMetric orders={[order]} calculationOrders={siblingOrders} showDetails suffix />}
+                {orderNumber && <CopyOrderNumber order={order} />}
               </div>
               {order.linkedOrderNumber && (
                 <div className="text-[11px] text-grey leading-tight -mt-1">
@@ -496,7 +513,7 @@ export default React.memo(function OrderItemSummaryMobile({
               </div>
               <span className="order-quantity-label text-grey">{t("order_mobile.labels.constructions")}</span>
       </div>
-      <AdditionalItemsMetric orders={[order]} />
+      <AdditionalItemsMetric orders={[order]} calculationOrders={siblingOrders} showDetails />
     </div>
             </div>
 
@@ -516,14 +533,17 @@ export default React.memo(function OrderItemSummaryMobile({
 
           </div>
 
-          <div className="flex items-stretch justify-between  w-full gap-2   py-2">
+          <div className={`flex items-stretch justify-between w-full gap-2 py-2${inlineFast ? " order-mobile-inline-summary" : ""}`}>
   
   {/* 1. Сума замовлення */}
   <div className="flex items-center gap-2 pr-1 border-right  flex-1">
     <img src={moneyGreen} className="mr-1 calc-summary-icon--money-green" alt="" />
     <div className="flex flex-col">
       <div className="text-WS---DarkGreen order-summary-amount-text text-[14px] font-bold leading-tight">
-        {formatMoney2(order.amount, order.currency)}
+        <span className="order-amount-with-copy">
+          {formatMoney2(order.amount, order.currency)}
+          <CopyOrderAmount amount={order?.amount} />
+        </span>
       </div>
       <div className="text-grey text-[8px]"> {t("order_mobile.labels.order_amount")}</div>
     </div>
@@ -552,6 +572,7 @@ export default React.memo(function OrderItemSummaryMobile({
       )}
     </div>
   </div>
+  {inlineFast && fastBadge}
 
 </div>
         {/* Header - Номер і статус (без змін) */}
@@ -582,7 +603,7 @@ export default React.memo(function OrderItemSummaryMobile({
         {/* КНОПКИ (Сітка 2х2 + Швидке оформлення) */}
 <div 
   className="flex items-center gap-3 " 
-  style={{ display: !canManageAfterSales && isReadOnly ? "none" : undefined }}
+  style={{ display: inlineFast || (!canManageAfterSales && isReadOnly) ? "none" : undefined }}
   onClick={(e) => e.stopPropagation()}
 >
   {/* Ліва частина: кнопки дій */}
@@ -661,30 +682,36 @@ export default React.memo(function OrderItemSummaryMobile({
   </div>
 
 
-        {!isSketchOrder && <div className="summary-item order-fast-final" title={dateDiffStatus ? t("order_mobile.fast_order.fast") : t("order_mobile.fast_order.slow")}>
-          <span className="order-fast-label">{t("order_mobile.fast_order.title_1")}<br />{t("order_mobile.fast_order.title_2")}</span>
-          {dateDiffStatus !== null && <img src={speedIcon} alt="" className={`order-fast-icon ${dateDiffStatus ? "order-fast-icon--positive" : "order-fast-icon--negative"}`} />}
-        </div>}
+        {!inlineFast && fastBadge}
 
 </div>
 
 {!isSketchOrder && (
-  <div className="flex justify-center mt-4 cursor-pointer">
+  <button
+    type="button"
+    className="order-mobile-history-toggle flex w-full h-4 items-center justify-center cursor-pointer"
+    aria-expanded={isExpanded}
+    aria-label={isExpanded ? "Згорнути деталі замовлення" : "Розгорнути деталі замовлення"}
+    onClick={(event) => {
+      event.stopPropagation();
+      toggleExpand();
+    }}
+  >
     <img
       src={openDetails}
-      alt="Деталі"
+      alt=""
       className={`block transition-transform duration-300 ${
         isExpanded ? "rotate-180" : "rotate-0"
       }`}
     />
-  </div>
+  </button>
 )}
       </div>
 
 
       {!isSketchOrder && isExpanded && (
-                <div className="separator-border w-full mt-2">
-        <div className="mt-2 pt-2 flex w-full ">
+                <div className="order-mobile-history separator-border w-full mt-2">
+        <div className="order-mobile-history-content mt-2 pt-2 flex w-full ">
           <OrderDetailsMobile order={order} />
         </div>
         </div>

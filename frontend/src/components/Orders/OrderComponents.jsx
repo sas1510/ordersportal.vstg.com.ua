@@ -1,4 +1,4 @@
-import AdditionalItemsMetric from "./AdditionalItemsMetric";
+import AdditionalItemsMetric, { CopyNumber } from "./AdditionalItemsMetric";
 import { calculationNumber, calculationDealerNumber } from "../../utils/calculationNumber";
 import CalculationStatusLabel from "./CalculationStatusLabel";
 import OrderFilesModal from "./OrderFilesModal";
@@ -51,7 +51,7 @@ export const CalculationItem = React.memo(
     const historyOfMessage = "/assets/icons/HistoryOfMessageIcon.png";
     const fileIcon = "/assets/icons/FileIcon.png";
     const recipientIcon = "/assets/icons/RecipientIcon.png";
-    const { isBackoffice, isReadOnly, role } = useAuthGetRole();
+    const { isAdmin, isBackoffice, isManager, isReadOnly, role } = useAuthGetRole();
     const displayNumber = calculationNumber(calc, role);
     const dealerNumber = calculationDealerNumber(calc, role);
 
@@ -219,7 +219,7 @@ export const CalculationItem = React.memo(
 
         // Якщо замовлень і статусів немає — це новий прорахунок
         if (entries.length === 0) {
-          return [["Новий", null]];
+          return [[calc.status || "Новий", null]];
         }
 
         return entries;
@@ -261,6 +261,8 @@ export const CalculationItem = React.memo(
     
     const getStatusClass = useCallback((status) => {
         switch (status) {
+          case "Замірник":
+            return "order-status--measurement";
           case "Новий":
     
     
@@ -297,7 +299,9 @@ export const CalculationItem = React.memo(
 const mainStatus = statusEntries[0][0];
 const statusPanelClass = (() => {
   switch (mainStatus) {
-    case "Новий":
+    case "Замірник":
+          return "calc-status-panel--measurement";
+          case "Новий":
       return "calc-status-panel--new";
     case "Очікуємо підтвердження":
       return "calc-status-panel--waiting-confirmation";
@@ -356,9 +360,10 @@ const statusPanelClass = (() => {
       <span className="text-[10px] text-grey leading-none">{calc.clientOrderNumber ? t("calc.client_order_number", { defaultValue: "Номер замовлення клієнта" }) : calc.isOrderOnly ? t("order_mobile.labels.order_number", { defaultValue: "Номер замовлення" }) : t("portal_calc.ui.calculation_number")}</span>
       <div className="text-[13px] text-bold text-WS---DarkGrey mt-0.5 calc-primary-text">
         № {displayNumber}
+        {!calc.isOrderOnly && displayNumber && <CopyNumber number={String(displayNumber).trim()} label="Копіювати номер прорахунку" />}
         {dealerNumber && <span className="calc-dealer-number">№ {dealerNumber}</span>} 
       </div>
-      {calc.fromMeasurement && calc.measurementUrl && <a
+      {!isAdmin && !isManager && calc.fromMeasurement && calc.measurementUrl && <a
         href={calc.measurementUrl} target="_blank" rel="noopener noreferrer"
         className="measurement-source-link" onClick={event => event.stopPropagation()}
         style={{ display: 'inline-block', marginTop: 4, fontSize: 12, textDecoration: 'underline', color: 'inherit' }}
@@ -575,7 +580,7 @@ const statusPanelClass = (() => {
                     }}
                   >
                     {isBackoffice ? (
-                      <span>{calc.authorName?.trim() || calc.dealer}</span>
+                      <span className="order-summary-dealer-name" title={calc.authorName?.trim() || calc.dealer}>{calc.authorName?.trim() || calc.dealer}</span>
                     ) : (
                       <span>{calc.isOrderOnly && !calc.applicationGuid ? "Адреса доставки" : t('calc.recipient_label')}</span>
                     )}

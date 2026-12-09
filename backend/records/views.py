@@ -1,6 +1,6 @@
 from .zkz_duplicates import uploaded_zkz_identity, find_zkz_duplicates
 from .service_deliveries import attach_service_deliveries
-from .posted_orders import mark_posted_orders, posted_order_quantities
+from .posted_orders import mark_posted_orders, order_row_key, posted_order_quantities
 from .order_sql_compat import execute_orders_sql
 from pathlib import Path
 from .calculation_metadata import attach_calculation_metadata
@@ -28,7 +28,7 @@ from asgiref.sync import sync_to_async
 from django.conf import settings
 from django.db import connection, connections, transaction, DatabaseError
 from django.db.models import Q
-from django.http import JsonResponse, StreamingHttpResponse, Http404
+from django.http import HttpResponse, JsonResponse, StreamingHttpResponse, Http404
 from django.shortcuts import render
 from django.utils.timezone import now
 from django.core.exceptions import ValidationError
@@ -75,6 +75,7 @@ from backend.utils.db_1c_lookups import (
     get_document_year_by_guid
 )
 from backend.utils.contractor import ensure_order_action_access, resolve_contractor, get_accessible_dealer_binaries, get_accessible_dealer_guids, get_accessible_dealer_rows, get_dealer_scope_requester_ids
+from .order_confirmation import check_order_confirmation
 from backend.utils.onec_api import send_to_1c
 from backend.utils.api_helpers import safe_view
 from backend.utils.dates import parse_date, clean_date
@@ -159,7 +160,7 @@ def parse_reclamation_details(text):
 
 
     date_delivery_match = re.search(r"Дата доставки:\s*([\d\.\s:]+)", text, re.IGNORECASE)
-    date_determination_match = re.search(r"Дата визначення рекламації\s*:\s*([\d\.\s:]+)", text, re.IGNORECASE)
+    date_determination_match = re.search(r"Дата визначення рекламації\s*:\s*(\d{4}-\d{2}-\d{2}|\d{1,2}\.\d{1,2}\.\d{4})", text, re.IGNORECASE)
 
 
     order_prefix_match = re.search(
@@ -909,11 +910,64 @@ from datetime import date, datetime
 from django.db import connection
 
 
+def _portal_order_stage(value):
+    if isinstance(value, str) and value.strip().casefold() in {"замірник", "замерщик"}:
+        return "Замірник"
+    if isinstance(value, str) and value.strip().casefold() == "переоформление":
+        return "В обробці"
+    return value or "Новий"
+
+
+def _order_status_history(rows):
+    """Read status times for the posted orders already selected by the order view."""
+    order_ids = {
+        order_id.hex()
+        for row in rows
+        if row.get("_posted_order") and (order_id := order_row_key(row))
+    }
+    if not order_ids:
+        return {}
+
+    try:
+        with connection.cursor() as cursor:
+            cursor.execute(
+                """
+                ;WITH Events AS (
+                    SELECT H.Заказ AS OrderID, H.Состояние AS EventState,
+                           O.БВ_СостояниеЗаказа AS CurrentState,
+                           CASE WHEN YEAR(H.Период) >= 3753 THEN DATEADD(YEAR, -2000, H.Период)
+                                ELSE H.Период END AS EventDate
+                    FROM OPENJSON(%s) AS requested
+                    JOIN [oknastyle_biV2].[dbo].[Документы.ЗаказПокупателя] O
+                        ON O.Ссылка = CONVERT(binary(16), requested.[value], 2)
+                    JOIN [oknastyle_biV2].[dbo].[РегистрыСведений.ПП_ПричиныПереоформления] H
+                        ON H.Заказ = O.Ссылка
+                    WHERE YEAR(H.Период) > 2001
+                ), StatusRun AS (
+                    SELECT *, MAX(CASE WHEN EventState <> CurrentState THEN EventDate END)
+                        OVER (PARTITION BY OrderID) AS LastDifferentStateAt
+                    FROM Events
+                )
+                SELECT OrderID, MIN(EventDate)
+                FROM StatusRun
+                WHERE EventState = CurrentState
+                    AND (LastDifferentStateAt IS NULL OR EventDate > LastDifferentStateAt)
+                GROUP BY OrderID
+                """,
+                [json.dumps(sorted(order_ids))],
+            )
+            return {bytes(order_id): status_since for order_id, status_since in cursor.fetchall()}
+    except DatabaseError:
+        logger.warning("Could not read order status history", exc_info=True)
+        return {}
+
+
 def get_orders_by_period_and_contractor(
     date_from,
     date_to,
     contractor_id,
     internal_dealer=False,
+    include_status_history=False,
 ):
     """
     Викликає SQL-процедуру
@@ -979,6 +1033,7 @@ def get_orders_by_period_and_contractor(
         ]
 
     rows = mark_posted_orders(rows)
+    status_history = _order_status_history(rows) if include_status_history else {}
     calcs_dict = {}
 
     for row in rows:
@@ -1072,7 +1127,8 @@ def get_orders_by_period_and_contractor(
                 "raw_order_dates": (
                     [order_date] if order_date else []
                 ),
-                "status": row.get("OrderStage") or "Новий",
+                "statusSince": status_history.get(order_row_key(row)) if status_history else None,
+            "status": _portal_order_stage(row.get("OrderStage")),
             }
 
         elif order_date:
@@ -1096,10 +1152,11 @@ def get_orders_by_period_and_contractor(
             "authorGuid": (row.get("CalcAuthor_GUID") or "") if internal_dealer else "",
             "number": order_number or "",
             "additionalItemsQuantity": row.get("AdditionalItemsQuantity", 0),
+            "additionalItemsDetails": row.get("AdditionalItemsDetails", []),
             "linkedOrderNumber": row.get("LinkedOrderNumber") or None,
             "dateRaw": order_date,
             "date": order_date,
-            "status": row.get("OrderStage") or "Новий",
+            "status": _portal_order_stage(row.get("OrderStage")),
             "amount": float(row.get("OrderSum") or 0),
             "count": current_order_count,
             "paid": float(row.get("PaidAmount") or 0),
@@ -1299,7 +1356,7 @@ def get_orders_by_year_and_contractor(year: int, contractor_id: str):
                 "manager": bin_to_guid_1c(row.get("Manager")),
                 "currency": row.get("Currency"),
                 "raw_order_dates": [order_date] if order_date else [], 
-                "status": row.get("OrderStage") or "Новий",
+                "status": _portal_order_stage(row.get("OrderStage")),
             }
         else:
             calcs_dict[calc_id]["constructionsQTY"] += current_order_count
@@ -1317,10 +1374,11 @@ def get_orders_by_year_and_contractor(year: int, contractor_id: str):
             # "id": row.get("OrderID"),
             "number": row.get("OrderNumber") or "",
             "additionalItemsQuantity": row.get("AdditionalItemsQuantity", 0),
+            "additionalItemsDetails": row.get("AdditionalItemsDetails", []),
             "linkedOrderNumber": row.get("LinkedOrderNumber") or None,
             "dateRaw": row.get("OrderDate"),
             "date": row.get("OrderDate"),
-            "status": row.get("OrderStage") or "Новий",
+            "status": _portal_order_stage(row.get("OrderStage")),
             "amount": float(row.get("OrderSum") or 0),
             "count": current_order_count,
             "paid": float(row.get("PaidAmount") or 0),
@@ -1564,6 +1622,7 @@ def api_get_orders(request):
             date_to,
             contractor_bin,
             internal_dealer=requester_role == "internal_dealer",
+            include_status_history=requester_role not in {"customer", "dealer", "internal_dealer"},
         )
     except RuntimeError as exc:
         if str(exc) == "ONEC_MAINTENANCE_ACTIVE":
@@ -3041,6 +3100,13 @@ def orders_view_all_by_month(request):
                     for row in cursor.fetchall()
                 )
 
+        if request.GET.get("with_calculation_only") == "1":
+            rows = [
+                row for row in rows
+                if row.get("CalcID_GUID")
+                and not str(row.get("OrderNumber") or "").strip().startswith(("34-", "70-"))
+            ]
+
         rows = mark_posted_orders(rows)
         rows = exclude_export_dealers(
             [row for row in rows if str(row.get("DealerType") or "").strip().casefold() != "експорт"],
@@ -3062,6 +3128,7 @@ def orders_view_all_by_month(request):
             )
             unique_rows[row_key] = row
         rows = list(unique_rows.values())
+        status_history = _order_status_history(rows) if any("OrderStatusSince" not in row for row in rows) else {}
 
         sql_duration = time.time() - start_time
 
@@ -3161,7 +3228,7 @@ def orders_view_all_by_month(request):
                             else []
                         ),
                         "currency": row.get("Currency") or "",
-                        "status": row.get("OrderStage") or "Новий",
+                        "status": _portal_order_stage(row.get("OrderStage")),
                     }
 
                 elif order_date:
@@ -3184,12 +3251,10 @@ def orders_view_all_by_month(request):
                     "idGuid": row.get("OrderID_GUID"),
                     "number": row.get("OrderNumber") or "",
                     "additionalItemsQuantity": row.get("AdditionalItemsQuantity", 0),
+                    "additionalItemsDetails": row.get("AdditionalItemsDetails", []),
                     "dateRaw": row.get("OrderDate"),
                     "date": row.get("OrderDate"),
-                    "status": (
-                        row.get("OrderStage")
-                        or "Новий"
-                    ),
+                    "status": _portal_order_stage(row.get("OrderStage")),
                     "amount": float(
                         row.get("OrderSum") or 0
                     ),
@@ -3251,6 +3316,8 @@ def orders_view_all_by_month(request):
                         "ManagerName"
                     ),
                     "createDate": row.get("CreateDate"),
+                    "awaitingPaymentSince": row.get("AwaitingPaymentSince"),
+                    "statusSince": row.get("OrderStatusSince") or (status_history.get(order_row_key(row)) if status_history else None),
                     "dateDelay": row.get(
                         "DateDelays"
                     ),
@@ -3481,7 +3548,51 @@ def orders_view_all_by_month(request):
 @api_view(["GET"])
 @permission_classes([IsAuthenticatedOr1CApiKey])
 def download_order_file(request, order_guid, file_guid):
-    return _download_order_file_content(request, order_guid, file_guid)
+    if request.GET.get("show_order_label") != "1":
+        return _download_order_file_content(request, order_guid, file_guid)
+
+    try:
+        ensure_order_action_access(request, order_guid)
+    except PermissionError as error:
+        return Response({"detail": str(error)}, status=403)
+    response = _download_order_file_content(request, order_guid, file_guid)
+    if response.status_code != 200 or not response.get("Content-Type", "").startswith("application/pdf"):
+        return response
+
+    order_id = guid_to_1c_bin(order_guid)
+    quantity = posted_order_quantities([order_id]).get(order_id, 0)
+    with connection.cursor() as cursor:
+        cursor.execute(
+            "SELECT Номер, БВ_КоличествоКонструкций FROM [oknastyle_biV2].[dbo].[Документы.ЗаказПокупателя] WHERE Ссылка=%s",
+            [order_id],
+        )
+        row = cursor.fetchone()
+    if not row:
+        return response
+
+    constructions = int(row[1] or 0)
+    counts = f"{constructions}" if constructions > 0 else ""
+    if quantity > 0:
+        counts += f"+{quantity:g}"
+    if not counts:
+        return response
+
+    from .order_pdf_label import add_order_pdf_label
+
+    if response.streaming:
+        try:
+            content = b"".join(response.streaming_content)
+        finally:
+            response.close()
+    else:
+        content = response.content
+    try:
+        content = add_order_pdf_label(content, f"{row[0].strip()}({counts})")
+    except Exception:
+        logger.warning("Could not label order PDF", exc_info=True)
+
+    headers = {key: value for key, value in response.items() if key.lower() != "content-length"}
+    return HttpResponse(content, headers=headers)
 
 def safe_float(v):
     import math
@@ -3659,7 +3770,8 @@ def build_1c_payload(
                 "lat": coordinate_text(client_address.get("lat")),
                 "lng": coordinate_text(client_address.get("lng")),
             },
-            "addressAdditionalInfo": client_address.get("note", "") or "",
+            "addressAdditionalInfo": client_address.get("note") or "",
+            "craneDelivery": client_address.get("wants_crane_delivery") is True,
         }
 
         calc["recipient"] = {
@@ -3767,7 +3879,8 @@ def build_1c_update_payload(
                 "lat": coordinate_text(client_address.get("lat")),
                 "lng": coordinate_text(client_address.get("lng")),
             },
-            "addressAdditionalInfo": client_address.get("note", "") or "",
+            "addressAdditionalInfo": client_address.get("note") or "",
+            "craneDelivery": client_address.get("wants_crane_delivery") is True,
         }
 
         if include_recipient:
@@ -4311,6 +4424,12 @@ class UpdateCalculationView(APIView):
         serializer = CalculationUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         data = serializer.validated_data
+        if "wants_crane_delivery" in data:
+            return Response(
+                {"success": False, "error": "Для зміни доставки краном-маніпулятором передайте клієнтську адресу й чинну примітку в client_address."},
+                status=status.HTTP_400_BAD_REQUEST,
+            )
+
         raw_data = request.data
 
         include_order_number = "order_number" in raw_data
@@ -4406,11 +4525,15 @@ class UpdateCalculationView(APIView):
             )
             raise exc
 
-        if not result.get("success", True):
+        results = result.get("results")
+        first_result = results[0] if isinstance(results, list) and results else None
+        if not isinstance(first_result, dict):
+            first_result = {}
+        if result.get("success") is False or first_result.get("success") is False:
             return Response(
                 {
                     "success": False,
-                    "error": result.get("error") or "1С повернула помилку під час оновлення прорахунку",
+                    "error": result.get("error") or first_result.get("error") or "1С повернула помилку під час оновлення прорахунку",
                     "result_1c": result,
                     "payload_sent_to_1c": payload,
                 },
@@ -4457,18 +4580,31 @@ class UpdateCalculationView(APIView):
         {"ApiKeyAuth": []},
     ],
 )
-@api_view(["GET"])
+@api_view(["GET", "PATCH"])
 @permission_classes([IsAuthenticatedOr1CApiKey])
 @safe_view
 def get_dealer_addresses(request):
     start_time = time.time()
     user_name = request.user.username if request.user.is_authenticated else "api_key_user"
 
+    own_profile = getattr(request.user, "role", "") in ("customer", "internal_dealer")
+    phone_only = request.method == "PATCH" or request.query_params.get("phone_only") == "1"
+    if phone_only and (
+        request.auth == "1C_API_KEY"
+        or not own_profile and getattr(request.user, "role", "") not in (
+            "admin", "director", "manager", "region_manager", "branch_manager", "branches_director",
+        )
+    ):
+        return Response({"detail": "Недостатньо прав для роботи з телефоном дилера."}, status=403)
+
+    elevated_roles = ("admin", "manager", "region_manager", "branch_manager", "branches_director")
+    if phone_only:
+        elevated_roles += ("director",)
     contractor_bin, contractor_guid = resolve_contractor(
         request,
         allow_admin=True,
         admin_param="contractor",
-        elevated_roles=("admin", "manager", "region_manager", "branch_manager", "branches_director"),
+        elevated_roles=elevated_roles,
     )
 
     # logger.info(f"Fetching addresses for contractor", extra={
@@ -4480,6 +4616,26 @@ def get_dealer_addresses(request):
     # })
 
     try:
+        if phone_only:
+            accounts = CustomUser.objects.filter(
+                user_id_1C=contractor_bin,
+                is_active=True,
+                role__in=("customer", "internal_dealer"),
+            ).order_by("id")
+            if own_profile:
+                accounts = accounts.filter(pk=request.user.pk)
+            account = accounts.exclude(phone_number__isnull=True).exclude(phone_number="").first()
+            if request.method == "PATCH":
+                phone = str(request.data.get("phone") or "").strip()
+                if not re.fullmatch(r"\+380[0-9]{9}", phone):
+                    return Response({"detail": "Вкажіть номер у форматі +380XXXXXXXXX."}, status=400)
+                account = account or accounts.first()
+                if account is None:
+                    return Response({"detail": "Активного профілю дилера не знайдено."}, status=404)
+                account.phone_number = phone
+                account.save(update_fields=["phone_number", "update_time"])
+            return Response({"phone": (account.phone_number or "").strip() if account else ""})
+
         load_all_contractor_addresses = CustomUser.objects.filter(
             user_id_1C=contractor_bin,
             load_all_contractor_addresses=True,
@@ -4944,6 +5100,10 @@ def confirm_order(request, order_id):
         except (PermissionError, ValueError) as exc:
             return Response({"error": str(exc)}, status=status.HTTP_403_FORBIDDEN)
 
+        confirmation_error = check_order_confirmation(order_id)
+        if confirmation_error is not None:
+            return confirmation_error
+
         query_name = "ConfirmOrder"
         payload = {
             "order_id": str(order_id),
@@ -5027,7 +5187,6 @@ from utils.onec_api import send_to_1c
 
 logger = logging.getLogger(__name__)
 
-PORTAL_MANAGER_COPY_USER_ID_1C_HEX = "0x810E74867AD9D52511EBDD6B1D812DBA"
 CONFIRM_ORDER_EXTRA_COPY_USER_ID_1C_HEX = "0x9CEB4CD98F08E56D11F17090C0521AFA"
 SKETCH_CONFIRM_OPERATOR_USER_ID_1C_HEX = "0x810E74867AD9D52511EBDD6B1D812DBA"
 
@@ -5041,13 +5200,14 @@ def _binary_hex_to_bytes(value):
     return bytes.fromhex(normalized)
 
 
-def _send_telegram_text_safely(telegram_chat_id, text):
+def _send_telegram_text_safely(telegram_chat_id, text, **send_options):
     if not telegram_chat_id or not text:
         return None
     try:
         return send_telegram_message(
             telegram_chat_id=int(telegram_chat_id),
             text=text,
+            **send_options,
         )
     except Exception:
         logger.warning(
@@ -5135,6 +5295,13 @@ def _notify_order_confirmation_participants(
                     exc_info=True,
                 )
 
+    if is_sketch_order and settings.OPERATOR_TELEGRAM_COPY_CHAT_ID:
+        copy_chat_id = settings.OPERATOR_TELEGRAM_COPY_CHAT_ID
+        telegram_chat_ids.discard(copy_chat_id)
+        _send_telegram_text_safely(
+            copy_chat_id, message_text, bot_token=settings.NOTIFICATION_TELEGRAM_BOT_TOKEN
+        )
+
     for telegram_chat_id in telegram_chat_ids:
         _send_telegram_text_safely(telegram_chat_id, message_text)
 
@@ -5212,6 +5379,10 @@ def confirm_order_by_number(request):
     }
 
     try:
+        confirmation_error = check_order_confirmation(order_id)
+        if confirmation_error is not None:
+            return confirmation_error
+
         result = send_to_1c(
             "SetOrderStatus",
             payload,
@@ -6131,88 +6302,67 @@ def _build_accessible_dealer_reports(requester_user_id, date_from, date_to, scop
     }
 
 
-def _filter_accessible_dealer_report_by_group(payload, scope_user, date_from, date_to, dealer_group):
-    """Apply the same 1C dealer-folder grouping used by the orders/KPI report."""
-    if not dealer_group:
-        return payload
-
-    grouped_dealers = {}
-    seen_orders = set()
-    allowed_guids = set()
-    for requester_id in get_dealer_scope_requester_ids(scope_user):
-        with connection.cursor() as cursor:
-            execute_orders_sql(cursor,
-                f"""
-                EXEC [dbo].[{monthly_orders_procedure()}]
-                    @RequesterUserID = %s,
-                    @DateFrom = %s,
-                    @DateTo = %s,
-                    @DealerGroup = %s
-                """,
-                [requester_id, date_from, date_to, dealer_group],
-            )
-            columns = [column[0] for column in cursor.description]
-            for values in cursor.fetchall():
-                row = dict(zip(columns, values))
-                contractor_id = row.get("ContractorID")
-                if isinstance(contractor_id, (bytes, bytearray, memoryview)):
-                    contractor_guid = bin_to_guid_1c(bytes(contractor_id)).strip().lower()
-                elif contractor_id:
-                    contractor_guid = str(contractor_id).strip().lower()
-                else:
-                    continue
-                allowed_guids.add(contractor_guid)
-
-                order_id = row.get("OrderID_GUID") or row.get("OrderNumber")
-                if not order_id:
-                    continue
-                order_key = (contractor_guid, str(order_id))
-                if order_key in seen_orders:
-                    continue
-                seen_orders.add(order_key)
-
-                dealer = grouped_dealers.setdefault(contractor_guid, {
-                    "contractor_guid": contractor_guid,
-                    "dealer_name": row.get("Customer") or row.get("OrganizationName") or "Без назви",
-                    "region_name": row.get("DealerRegion") or None,
-                    "main_manager_guid": None,
-                    "main_manager_name": None,
-                    "orders_count": 0,
-                    "total_constructions": 0,
-                    "total_turnover": 0,
-                    "avg_check": 0,
-                    "currency": row.get("Currency") or "грн",
-                })
-                dealer["orders_count"] += 1
-                dealer["total_constructions"] += _safe_int(row.get("ConstructionsCount"))
-                dealer["total_turnover"] += _safe_float(row.get("OrderSum"))
-
-    existing_by_guid = {
-        str(item.get("contractor_guid") or "").strip().lower(): item
-        for item in payload.get("dealers", [])
+def _filter_accessible_dealer_report_by_group(payload, date_from, date_to, dealer_group, *, with_calculation=True):
+    """Recalculate metrics from orders filtered by their link to a calculation request."""
+    eligible = filter_report_dealer_group(
+        payload.get("dealers", []), dealer_group, "contractor_guid"
+    )
+    by_id = {
+        guid_to_1c_bin(dealer["contractor_guid"]): dealer
+        for dealer in eligible
     }
-    if dealer_group == "Філіали":
-        # The 1C grouping procedure can omit a branch when it has no order row
-        # in the period, while the accessible-dealers report still contains it.
-        allowed_guids.update(
-            contractor_guid
-            for contractor_guid, item in existing_by_guid.items()
-            if "філіал" in str(item.get("dealer_name") or "").casefold()
-        )
+    ids = list(by_id)
     dealers = []
-    for contractor_guid in allowed_guids:
-        if contractor_guid not in grouped_dealers and contractor_guid in existing_by_guid:
-            dealers.append(dict(existing_by_guid[contractor_guid]))
-    for contractor_guid, dealer in grouped_dealers.items():
-        existing = existing_by_guid.get(contractor_guid) or {}
-        dealer["main_manager_guid"] = existing.get("main_manager_guid")
-        dealer["main_manager_name"] = existing.get("main_manager_name")
-        dealer["avg_check"] = (
-            dealer["total_turnover"] / dealer["orders_count"]
-            if dealer["orders_count"] else 0
-        )
-        dealers.append(dealer)
-    dealers = exclude_export_dealers(dealers, "contractor_guid")
+    prefixes = ("01", "02", "15", "22", "45", "55", "56", "65")
+    if dealer_group:
+        prefixes += ("04", "34", "90")
+    prefix_placeholders = ",".join("%s" for _ in prefixes)
+    with connection.cursor() as cursor:
+        for offset in range(0, len(ids), 500):
+            batch = ids[offset:offset + 500]
+            placeholders = ",".join("%s" for _ in batch)
+            cursor.execute(f"""
+                SELECT O.Контрагент, COUNT_BIG(*),
+                       SUM(COALESCE(O.БВ_КоличествоКонструкций, 0)),
+                       SUM(COALESCE(O.СуммаДокумента, 0))
+                FROM [oknastyle_biV2].[dbo].[Документы.ЗаказПокупателя] O
+                JOIN [oknastyle].[dbo].[_Document381] D ON D._IDRRef = O.Ссылка
+                LEFT JOIN [oknastyle_biV2].[dbo].[Справочники.БВ_СостоянияЗаказов] ST
+                  ON ST.Ссылка = O.БВ_СостояниеЗаказа
+                WHERE O.Контрагент IN ({placeholders})
+                  AND O.Дата >= %s AND O.Дата < DATEADD(day, 1, CAST(%s AS date))
+                  AND O.ПометкаУдаления = 0x00
+                  AND (O.Проведен = 0x01 OR (%s = 1 AND LEFT(O.Номер, 3) = N'34-'))
+                  AND SUBSTRING(O.Номер, 3, 1) = N'-'
+                  AND LEFT(O.Номер, 2) IN ({prefix_placeholders})
+                  AND ST.Наименование = N'Подтверждено'
+                  AND TRY_CAST(ST.Код AS int) >= 2
+                  AND (%s = 1 OR (CASE WHEN
+                    (D._Fld6205_TYPE = 0x08 AND D._Fld6205_RTRef = 0x0000AF38 AND EXISTS (
+                        SELECT 1 FROM [oknastyle].[dbo].[_Document44856] A
+                        WHERE A._IDRRef = D._Fld6205_RRRef
+                          AND A._Posted = 0x01 AND A._Marked = 0x00
+                    ))
+                    OR EXISTS (
+                        SELECT 1 FROM [oknastyle].[dbo].[_Document44856_VT44863] L
+                        JOIN [oknastyle].[dbo].[_Document44856] A
+                          ON A._IDRRef = L._Document44856_IDRRef
+                        WHERE L._Fld44865RRef = O.Ссылка
+                          AND A._Posted = 0x01 AND A._Marked = 0x00
+                    )
+                    THEN 1 ELSE 0 END) = %s)
+                group by O.Контрагент
+                OPTION (RECOMPILE)
+            """, [*batch, date_from, date_to, bool(dealer_group), *prefixes, with_calculation is None, with_calculation is True])
+            for contractor_id, count, constructions, turnover in cursor.fetchall():
+                dealers.append({
+                    **by_id[bytes(contractor_id)],
+                    "orders_count": count,
+                    "total_constructions": _safe_int(constructions),
+                    "total_turnover": _safe_float(turnover),
+                    "avg_check": _safe_float(turnover) / count,
+                })
+
     dealers.sort(key=lambda item: (-_safe_float(item.get("total_turnover")), item.get("dealer_name") or ""))
     for index, dealer in enumerate(dealers, start=1):
         dealer["turnover_rank"] = index
@@ -6222,7 +6372,7 @@ def _filter_accessible_dealer_report_by_group(payload, scope_user, date_from, da
         for dealer in dealers:
             guid = dealer["contractor_guid"]
             dealer["region_name"] = _normalize_portal_region_name(
-                folder_regions.get(guid) or (existing_by_guid.get(guid) or {}).get("region_name")
+                folder_regions.get(guid) or dealer.get("region_name")
             )
 
     fill_missing_dealer_regions(dealers)
@@ -6493,6 +6643,24 @@ class ProductionTimelinessByContractorView(APIView):
         ]
         orders = [_normalize_production_timeliness_order(row) for row in orders_rows]
         order_ids = sorted({guid_to_1c_bin(str(order["order_id"])) for order in orders if order["order_id"]})
+        show_dealer = request.user.role not in {"customer", "internal_dealer", "dealer"}
+        if show_dealer and order_ids:
+            with connections["default"].cursor() as cursor:
+                cursor.execute(
+                    r"""
+                    SELECT O.Ссылка, C.Наименование
+                    FROM OPENJSON(%s) AS requested
+                    JOIN [WST\WST].[oknastyle_biV2].[dbo].[Документы.ЗаказПокупателя] AS O
+                        ON O.Ссылка = CONVERT(binary(16), requested.[value], 2)
+                    LEFT JOIN [WST\WST].[oknastyle_biV2].[dbo].[Справочники.Контрагенты] AS C
+                        ON C.Ссылка = O.Контрагент
+                    """,
+                    [json.dumps([value.hex() for value in order_ids])],
+                )
+                dealer_names = {bytes(order_id): name for order_id, name in cursor.fetchall()}
+            for order in orders:
+                if order["order_id"]:
+                    order["dealer_name"] = dealer_names.get(guid_to_1c_bin(str(order["order_id"])))
         total_additional_items = sum(posted_order_quantities(order_ids).values())
 
         totals = {
@@ -6571,6 +6739,7 @@ class ProductionTimelinessByContractorView(APIView):
                 "meta": totals,
                 "summary": summary,
                 "orders": orders,
+                "show_dealer": show_dealer,
             }
         )
     
@@ -6968,14 +7137,18 @@ class PortalAccessibleDealerReportsView(APIView):
         if date_from > date_to:
             return Response({"detail": "date_from must be less than or equal to date_to"}, status=400)
 
+        calculation_filter = request.GET.get("calculation_filter", "with")
+        if calculation_filter not in {"with", "without", "all"}:
+            return Response({"detail": "Невідомий фільтр заявки."}, status=400)
+
         try:
             payload = _build_accessible_dealer_reports(requester_user_id, date_from, date_to, scope_user)
             payload = _filter_accessible_dealer_report_by_group(
                 payload,
-                scope_user,
                 date_from,
                 date_to,
                 dealer_group,
+                with_calculation={"with": True, "without": False, "all": None}[calculation_filter],
             )
             payload = _filter_accessible_dealer_report_by_contractor(payload, contractor_guid)
         except DatabaseError as exc:
@@ -8173,21 +8346,6 @@ def send_support_notification_to_telegram(request):
             absolute=True,
         )
 
-    extra_telegram_chat_ids = []
-    if telegram_id:
-        extra_telegram_chat_ids.append(int(telegram_id))
-    portal_copy_guid = _binary_hex_to_bytes(PORTAL_MANAGER_COPY_USER_ID_1C_HEX)
-    if portal_copy_guid:
-        try:
-            portal_copy_telegram_id = get_telegram_id_by_manager(portal_copy_guid)
-            if portal_copy_telegram_id and int(portal_copy_telegram_id) not in extra_telegram_chat_ids:
-                extra_telegram_chat_ids.append(int(portal_copy_telegram_id))
-        except Exception:
-            logger.warning(
-                "Could not resolve portal copy Telegram for support notification",
-                exc_info=True,
-            )
-
     if upload_file_obj:
         upload_file_obj.seek(0)
         tg_response = send_telegram_file(
@@ -8195,31 +8353,11 @@ def send_support_notification_to_telegram(request):
             file_obj=upload_file_obj,
             caption=tg_text
         )
-        for extra_chat_id in extra_telegram_chat_ids:
-            if int(extra_chat_id) == int(telegram_id):
-                continue
-            try:
-                upload_file_obj.seek(0)
-                send_telegram_file(
-                    telegram_chat_id=extra_chat_id,
-                    file_obj=upload_file_obj,
-                    caption=tg_text,
-                )
-            except Exception:
-                logger.warning(
-                    "Could not send support file copy to Telegram chat %s",
-                    extra_chat_id,
-                    exc_info=True,
-                )
     else:
         tg_response = send_telegram_message(
             telegram_chat_id=telegram_id,
             text=tg_text
         )
-        for extra_chat_id in extra_telegram_chat_ids:
-            if int(extra_chat_id) == int(telegram_id):
-                continue
-            _send_telegram_text_safely(extra_chat_id, tg_text)
 
     telegram_chat_id = int(telegram_id)
     telegram_message_id = None
@@ -8277,11 +8415,6 @@ def send_support_notification_to_telegram(request):
                 telegram_chat_id=telegram_id,
                 text=fallback_text,
             )
-
-            for extra_chat_id in extra_telegram_chat_ids:
-                if int(extra_chat_id) == int(telegram_id):
-                    continue
-                _send_telegram_text_safely(extra_chat_id, fallback_text)
 
             if isinstance(fallback_response, dict) and fallback_response.get("ok"):
                 telegram_sent = True

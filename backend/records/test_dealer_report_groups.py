@@ -98,20 +98,18 @@ class DealerReportGroupEndpointTests(SimpleTestCase):
         self.assertEqual(response.status_code,403)
 
 class DealerRegionGroupingTests(SimpleTestCase):
-    @patch('records.dealer_groups.dealer_group_map', return_value={})
+    @patch('records.views.filter_report_dealer_group', side_effect=lambda rows, *_: rows)
     @patch('records.views.dealer_folder_regions')
     @patch('records.views.connection')
-    @patch('records.views.get_dealer_scope_requester_ids', return_value=[1])
-    def test_dealers_use_folder_regions_for_regional_totals(self, scope, db, regions, groups):
+    def test_dealers_use_folder_regions_for_regional_totals(self, db, regions, groups):
         from records.views import _filter_accessible_dealer_report_by_group
         guid='11111111-2222-4333-8444-555555555555'
         cursor=db.cursor.return_value.__enter__.return_value
-        columns=['ContractorID','OrderNumber','Customer','DealerRegion','ConstructionsCount','OrderSum']
-        cursor.description=[(name,) for name in columns]
-        cursor.fetchall.return_value=[(guid,'01-1','Дилер','Неправильна папка',2,150)]
+        from backend.utils.GuidToBin1C import guid_to_1c_bin
+        cursor.fetchall.return_value=[(guid_to_1c_bin(guid),1,2,150)]
         regions.return_value={guid:'Львівська область'}
         result=_filter_accessible_dealer_report_by_group(
-            {'dealers':[],'totals':{}},SimpleNamespace(id=1),'2026-10-01','2026-10-29','Дилера')
+            {'dealers':[{'contractor_guid':guid,'dealer_name':'Дилер','orders_count':2,'total_turnover':400}],'totals':{}},'2026-10-01','2026-10-29','Дилера')
         self.assertEqual(result['dealers'][0]['region_name'],'Львівська область')
         self.assertEqual(result['regions'][0]['region_name'],'Львівська область')
         self.assertEqual(result['regions'][0]['total_turnover'],150)

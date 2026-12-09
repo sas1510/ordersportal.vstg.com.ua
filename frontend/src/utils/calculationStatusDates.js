@@ -1,4 +1,4 @@
-const productionStatuses = new Set(["Підтверджений", "Оплачено", "У виробництві"]);
+const productionStatuses = new Set(["Підтверджений", "Оплачено"]);
 function day(value) {
   const match = String(value || "").match(/^(\d{4})-(\d{2})-(\d{2})/);
   if (!match || Number(match[1]) < 1900 || Number(match[1]) > 3000) return null;
@@ -7,7 +7,7 @@ function day(value) {
 }
 export function calculationStatusDates(orders, status) {
   const rows = (orders || []).filter(order => order.status === status);
-  const fields = status === "Відвантажений" ? ["realizationDate"] : status === "Готовий" ? ["factReadyMin", "factReadyMax"] : productionStatuses.has(status) ? ["planProductionMin", "planProductionMax"] : [];
+  const fields = status === "Відвантажений" ? ["realizationDate"] : status === "Готовий" ? ["factReadyMin", "factReadyMax"] : status === "У виробництві" ? ["factProductionMin", "factProductionMax"] : productionStatuses.has(status) ? ["planProductionMin", "planProductionMax"] : [];
   if (!fields.length) return null;
   const dates = [], count = rows.reduce((count, order) => {
     const values = fields.map(field => day(order[field])).filter(Boolean);
@@ -17,7 +17,7 @@ export function calculationStatusDates(orders, status) {
   if (!dates.length) return null;
   dates.sort();
   const format = value => value.split("-").reverse().join(".");
-  return { label: status === "Відвантажений" ? "Відвантажено" : status === "Готовий" ? "Виготовлено" : "План вир.", range: dates[0] === dates.at(-1) ? format(dates[0]) : `${format(dates[0])} — ${format(dates.at(-1))}`, available: count, total: rows.length };
+  return { label: status === "Відвантажений" ? "Відвантажено" : status === "Готовий" ? "Виготовлено" : status === "У виробництві" ? "Запуск у вир." : "План вир.", range: dates[0] === dates.at(-1) ? format(dates[0]) : `${format(dates[0])} — ${format(dates.at(-1))}`, available: count, total: rows.length };
 }
 
 // One date caption per calculation: focus on the next unfinished production stage.

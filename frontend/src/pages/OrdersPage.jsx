@@ -1,3 +1,5 @@
+import useOrderPeriodDailyReset from "../hooks/useOrderPeriodDailyReset";
+import { kyivCalendarDate } from "../utils/orderPeriodReset";
 import { loadAdditionalDeliveryRows } from "../utils/additionalDeliveryPdf";
 import OrderSearchAllDates from '../components/Orders/OrderSearchAllDates';
 import { useAuthGetRole } from "../hooks/useAuthGetRole";
@@ -98,6 +100,22 @@ const PortalOriginal = () => {
     year: currentYear,
     dateFrom: `${currentYear}-01-01`,
     dateTo: `${currentYear}-12-31`,
+  });
+
+  useOrderPeriodDailyReset(() => {
+    const today = kyivCalendarDate();
+    const year = today.slice(0, 4);
+    setDateFilterMode("year");
+    setSelectedYear(year);
+    setDateFrom(`${year}-01-01`);
+    setDateTo(today);
+    setAppliedDateFilter(orderMonthPeriod(year, 0));
+    setFilter(previous => ({ ...previous, month: 0 }));
+    const params = new URLSearchParams(location.search);
+    ["date_from", "date_to", "year", "month"].forEach(key => params.delete(key));
+    if (params.toString() !== location.search.replace(/^\?/, "")) {
+      navigate({ pathname: location.pathname, search: params.toString(), hash: location.hash }, { replace: true });
+    }
   });
 
   const [loading, setLoading] = useState(false);
@@ -670,6 +688,7 @@ const PortalOriginal = () => {
     const summary = {
       Всі: 0,
       Новий: 0,
+      "Замірник": 0,
       "В обробці": 0,
       "Для прорахунку": 0,
       "Очікуємо оплату": 0,
@@ -952,6 +971,7 @@ const PortalOriginal = () => {
         icon: newCalcIcon,
         statusKey: "Новий",
       },
+
       {
         id: "processing",
         label: t("order_status.processing"),
@@ -997,6 +1017,12 @@ const PortalOriginal = () => {
         label: t("portal_calc.filter_labels.delivered"),
         icon: deliveredIcon,
         statusKey: "Відвантажений",
+      },
+      {
+        id: "measurement",
+        label: "Замірник",
+        icon: newCalcIcon,
+        statusKey: "Замірник",
       },
       {
         id: "rejected",
@@ -1416,6 +1442,7 @@ const PortalOriginal = () => {
                   }) => (
                     <li
                       key={id}
+                      data-status={statusKey}
                       className={`filter-item text-[#fff] row ${
                         filter.status === statusKey
                           ? "active"
@@ -1516,6 +1543,7 @@ const PortalOriginal = () => {
                 paginatedItems.map((calc) =>
                   isMobile ? (
                     <CalculationItemMobile
+                      compact
                       key={calc.id}
                       calc={calc}
                       isExpanded={

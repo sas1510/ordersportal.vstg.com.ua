@@ -924,7 +924,7 @@ export default function HeaderDealer() {
 
   return (
     // <header className="w-[calc(100%-20px)] flex flex-col items-center bg-transparent z-50 font-['Inter'] mx-[10px]">
-    <header ref={headerRef} data-portal-header className="portal-header-layout w-[calc(100%-20px)] flex flex-col items-center bg-transparent z-50 font-['Inter'] ml-[8px] mr-[10px]">
+    <header ref={headerRef} data-portal-header className="portal-header-layout portal-header-dealer w-[calc(100%-20px)] flex flex-col items-center bg-transparent z-50 font-['Inter'] ml-[8px] mr-[10px]">
       {/* <div className="w-full max-w-[1334px] h-2 md:h-[12px] rounded-t-sm" style={{ backgroundColor: 'var(--header-decorative)' }} /> */}
       <div className="w-full max-w-[1334px] h-2 md:h-[12px] rounded-t-sm" style={{ backgroundColor: 'var(--header-decorative)' }} />
 
@@ -958,7 +958,7 @@ export default function HeaderDealer() {
                           shadow-[0_2px_4px_rgba(0,0,0,0.1)]
                           active:translate-y-[1px] active:shadow-none 
                           
-                          ${location.pathname.startsWith(link.to) 
+                          ${location.pathname.startsWith(link.to) || (link.to === "/files" && location.pathname === "/dealer-guide") 
                             ? "bg-[var(--header-accent)] text-[var(--header-active-text)] shadow-inner" 
                             : "bg-gradient-to-b from-white/5 to-black/5 text-[var(--header-text)] hover:bg-[var(--header-profile-bg)] hover:text-[var(--header-accent)]"
                           }`}
@@ -1148,7 +1148,7 @@ export default function HeaderDealer() {
         <div className="flex-grow overflow-y-auto w-full">
           <nav className="flex flex-col w-full">
             {mainLinks.map((link) => {
-              const isActive = location.pathname === link.to;
+              const isActive = location.pathname === link.to || (link.to === "/files" && location.pathname === "/dealer-guide");
 
               return (
                 <Fragment key={link.to}>

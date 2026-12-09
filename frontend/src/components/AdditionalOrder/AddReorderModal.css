@@ -489,3 +489,113 @@ select.reorder-select.custom-appearance option {
   max-width: 550px; /* Встановіть ширину, що дорівнює ширині вашої модалки */
   text-overflow: ellipsis;
 }
+
+.reorder-attachment {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 4px 8px;
+  border: 1px solid #8886;
+  border-radius: 6px;
+}
+.reorder-attachment span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.reorder-attachment button { padding: 4px 8px; cursor: pointer; }
+
+.reorder-label .reorder-photo-add {
+  align-self: flex-start;
+  width: auto;
+  min-height: 32px;
+  padding: 6px 12px;
+  font-size: 13px;
+}
+.reorder-photo-preview {
+  display: block;
+  flex: 0 0 48px;
+  height: 48px;
+  border-radius: 5px;
+  overflow: hidden;
+  background: #8882;
+}
+.reorder-photo-preview img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.reorder-attachment > span { flex: 1; }
+
+.reorder-photo-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  width: 100%;
+}
+.reorder-photo-header .reorder-photo-add {
+  flex: none;
+  align-self: center;
+}
+
+.reorder-modal-window .reorder-attachment {
+  background: #3b82c418;
+  border-color: #65a8e266;
+}
+.reorder-modal-window .reorder-attachment .reorder-photo-preview {
+  background: #3b82c425;
+}
+
+.reorder-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, 86px);
+  gap: 8px;
+  width: 100%;
+}
+.reorder-photo-grid:empty { display: none; }
+.reorder-photo-grid .reorder-attachment {
+  position: relative;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  align-content: start;
+  padding: 6px;
+  gap: 5px;
+  min-width: 0;
+}
+.reorder-photo-grid .reorder-photo-preview {
+  width: 100%;
+  height: 58px;
+}
+.reorder-photo-grid .reorder-attachment > span {
+  font-size: 12px;
+}
+.reorder-photo-grid .reorder-attachment > button {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: grid;
+  place-items: center;
+  width: 24px;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: #242424dc;
+  color: #fff;
+}
+.reorder-modal-window .reorder-photo-header .reorder-photo-add,
+body.dark-theme .reorder-photo-header .reorder-photo-add {
+  border: 1px solid #8661ba;
+  background: #7651aa;
+  color: #fff;
+}
+.reorder-modal-window .reorder-photo-header .reorder-photo-add:hover,
+body.dark-theme .reorder-photo-header .reorder-photo-add:hover {
+  background: #654394;
+}
+
+.reorder-fields { border: 0; padding: 0; margin: 0; min-width: 0; display: flex; flex-direction: column; gap: 12px; }

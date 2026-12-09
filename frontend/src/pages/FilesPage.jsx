@@ -1,3 +1,4 @@
+import { Link } from "react-router-dom";
 import React, { useState, useEffect , useCallback} from "react";
 import axiosInstance from "../api/axios";
 import {
@@ -29,6 +30,7 @@ const FilesPage = () => {
   const [filteredFiles, setFilteredFiles] = useState([]);
   const [searchQuery, setSearchQuery] = useState("");
   const [loading, setLoading] = useState(true);
+  const [downloadingFiles, setDownloadingFiles] = useState({});
 
   const [deleteModalOpen, setDeleteModalOpen] = useState(false);
   const [addModalOpen, setAddModalOpen] = useState(false);
@@ -68,7 +70,7 @@ const FilesPage = () => {
     setLoading(true);
     try {
       const response = await axiosInstance.get(
-        `${API_URL}?resource_type=${FILE_RESOURCE_TYPE}`,
+        `${API_URL}?resource_type=${FILE_RESOURCE_TYPE}&metadata_only=1`,
       );
       setFiles(response.data);
       setFilteredFiles(response.data);
@@ -244,16 +246,32 @@ const FilesPage = () => {
     }
   };
 
-  const handleDownload = (file) => {
-    if (!file.file_base64) return addNotification(t("files.errors.no_file_data"), "error");
-    const byteCharacters = atob(file.file_base64);
-    const byteNumbers = Array.from(byteCharacters).map((c) => c.charCodeAt(0));
-    const blob = new Blob([new Uint8Array(byteNumbers)]);
-    const fileName = file.file_extension ? `${file.titles[i18n.language] || file.titles.ua}.${file.file_extension}` : "file";
-    const link = document.createElement("a");
-    link.href = window.URL.createObjectURL(blob);
-    link.download = fileName;
-    link.click();
+  const handleDownload = async (file) => {
+    setDownloadingFiles((current) => ({ ...current, [file.id]: true }));
+    try {
+      const response = await axiosInstance.get(`${API_URL}${file.id}/download/`, {
+        responseType: "blob",
+        timeout: 0,
+      });
+      const fileName = file.file_extension
+        ? `${file.titles[i18n.language] || file.titles.ua}.${file.file_extension}`
+        : "file";
+      const url = URL.createObjectURL(response.data);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = fileName;
+      link.click();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+    } catch (error) {
+      const message = error.response?.status === 404 ? "files.errors.no_file_data" : "files.errors.download";
+      addNotification(t(message), "error");
+    } finally {
+      setDownloadingFiles((current) => {
+        const next = { ...current };
+        delete next[file.id];
+        return next;
+      });
+    }
   };
 
   const formatDate = (isoString, lng = "uk-UA") => {
@@ -350,6 +368,9 @@ const FilesPage = () => {
         className="files-search-icon absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none"
       />
     </div>
+    <Link className="self-start text-sm font-semibold text-[#a9d5ff] underline underline-offset-2 hover:text-white" to="/dealer-guide">
+      Інструкція для дилера
+    </Link>
   </div>
 </div>
   </div>
@@ -511,8 +532,15 @@ const FilesPage = () => {
                 <button
                   className="button bg-custom-green h-[44px] text-WS---DarkGrey border border-zinc-300 font-semibold text-lg pl-2 py-2 rounded-[5px] flex items-center  gap-3 transition-colors"
                   onClick={() => handleDownload(file)}
+                  disabled={Boolean(downloadingFiles[file.id])}
+                  aria-busy={Boolean(downloadingFiles[file.id])}
                 >
-                  <img src={downloadIcon} />  <div className="text-[16px] uppercase text-[#44430e] !hidden md:!block">{t('files.buttons.download')}</div>
+                  {downloadingFiles[file.id] ? (
+                    <span className="inline-block h-5 w-5 shrink-0 animate-spin rounded-full border-2 border-current border-t-transparent" role="status" aria-label={t("files.buttons.downloading", { defaultValue: "Завантаження…" })} />
+                  ) : <img src={downloadIcon} alt="" />}
+                  <div className="text-[16px] uppercase text-[#44430e] !hidden md:!block">
+                    {downloadingFiles[file.id] ? t("files.buttons.downloading", { defaultValue: "Завантаження…" }) : t("files.buttons.download")}
+                  </div>
                 </button>
 
                 {isAdmin && (

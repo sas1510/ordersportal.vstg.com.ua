@@ -32,15 +32,15 @@ test("assigned delay is not a missing-date alert and completed orders are not ri
     { number: "01-1", date: "2026-10-01", status: "У виробництві", planProductionMax: "2026-10-10", dateDelay: "2026-10-15" },
     { number: "01-2", date: "2026-10-01", status: "Готовий", planProductionMax: "2026-10-10" },
   ] }], Date.parse("2026-10-12T10:00:00+03:00"));
-  assert.equal(result.risks.length, 0);
+  assert.deepEqual(result.risks.map(({ number, daysLate, delayMissing }) => ({ number, daysLate, delayMissing })), [{ number: "01-1", daysLate: 2, delayMissing: false }]);
 });
-test("last production date or later revised date is the deadline; the deadline day is not overdue", () => {
+test("the deadline uses the later of production and planned readiness dates", () => {
   const order = { planProductionMin: "2026-09-03", planProductionMax: "2026-09-14" };
   assert.equal(overdueProduction(order, Date.parse("2026-09-14T23:00:00+03:00")).daysLate, 0);
   assert.equal(overdueProduction(order, Date.parse("2026-09-17T10:00:00+03:00")).delayBucket, "1–3 дні");
   assert.equal(overdueProduction(order, Date.parse("2026-09-20T10:00:00+03:00")).delayBucket, "4–7 днів");
   assert.equal(overdueProduction(order, Date.parse("2026-09-23T10:00:00+03:00")).delayBucket, "Понад 7 днів");
-  assert.equal(overdueProduction({ ...order, dateDelay: "2026-09-25" }, Date.parse("2026-09-23T10:00:00+03:00")).daysLate, 0);
+  assert.equal(overdueProduction({ ...order, planReadyMax: "2026-09-22", dateDelay: "2026-09-25" }, Date.parse("2026-09-23T10:00:00+03:00")).daysLate, 1);
 });
 test("due-today readiness is not flagged even with an imminent delivery", () => {
   const report = buildOperationalReport([{ dealer: "Дилер", orders: [{ number: "01-1", dateRaw: "2026-10-01", status: "У виробництві", planProductionMax: "2026-10-12T00:00:00", plannedDeliveryDateTime: "2026-10-12T18:00:00+03:00" }] }], Date.parse("2026-10-12T10:00:00+03:00"));

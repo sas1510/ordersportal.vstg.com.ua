@@ -1,3 +1,4 @@
+import { CopyNumber } from "../Orders/AdditionalItemsMetric";
 import React, { useState, useMemo, useCallback } from "react";
 import { formatMoney, formatMoney2 } from "../../utils/formatMoney";
 import axiosInstance from "../../api/axios";
@@ -167,6 +168,7 @@ export default function AdditionalOrderItemSummaryMobile({ order, contractorGuid
           
                       <div className="text-[15px] w-full font-bold pb-1 no-wrap text-WS---DarkGrey border-bottom leading-tight">
                         № {order.number}
+                        {(order.number) && <CopyNumber number={String(order.number).trim()} label="Копіювати номер замовлення" />}
                       </div>
                       <div className="text-[10px] text-WS---DarkGrey">
                           {formatDateHumanShorter_full(order.dateRaw, locale)}

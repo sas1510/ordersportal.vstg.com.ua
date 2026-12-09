@@ -1930,10 +1930,10 @@ def get_dealer_portal_users(request):
 
     try:
         if request.GET.get("dealer_preview") == "1":
-            from .dealer_preview import get_preview_dealer_rows, PREVIEW_ROLES
+            from .dealer_preview import get_preview_dealer_accounts, PREVIEW_ROLES
             if requester_role not in PREVIEW_ROLES:
                 return Response({"detail": "Вхід від імені дилера недоступний для вашої ролі."}, status=403)
-            rows = get_preview_dealer_rows(request.user)
+            return Response(get_preview_dealer_accounts(request.user))
         else:
             rows = get_accessible_dealer_rows(request.user)
         if request.GET.get('report_groups') == '1':

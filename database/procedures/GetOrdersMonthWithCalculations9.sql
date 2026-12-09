@@ -153,6 +153,7 @@ BEGIN
     (
         SELECT
             CASE
+                WHEN C.[Ссылка] = 0x9CFB4CD98F08E56D11F1E403BE767EA9 THEN N'Дилера'
                 -- Окрема папка/гілка "ФИЛИАЛЫ".
                 -- Працює як для схеми Контрагент -> ФИЛИАЛЫ,
                 -- так і для Контрагент -> КИЇВСЬКИЙ/ЛЬВІВСЬКИЙ ФІЛІАЛ -> ФИЛИАЛЫ.
@@ -583,6 +584,7 @@ OPTION (RECOMPILE);
         ZP.СуммаДокумента AS OrderSum,
         ZP.БВ_КоличествоКонструкций AS ConstructionsCount,
         ZP.БВ_СостояниеЗаказа AS OrderStateID,
+        ZP.ДатаИзмененияСостояния AS OrderStateChangedAt,
         ZP.Контрагент AS ContractorID,
         ZP.Организация AS OrganizationID,
         ZP.ВалютаДокумента,
@@ -609,7 +611,7 @@ OPTION (RECOMPILE);
     DROP TABLE IF EXISTS #OrderIDs;
 
     SELECT DISTINCT
-        CO.OrderID
+        CO.OrderID, CO.OrderNumber
     INTO #OrderIDs
     FROM #CustomerOrders CO
     WHERE CO.OrderID IS NOT NULL;
@@ -645,17 +647,33 @@ OPTION (RECOMPILE);
 
     DROP TABLE IF EXISTS #OrderCreateDates;
 
+    ;WITH OrderHistory AS (
+        SELECT
+            RSPP.Заказ AS OrderID,
+            RSPP.Период AS RawDate,
+            CASE
+                WHEN YEAR(RSPP.Период) >= 3753 THEN DATEADD(YEAR, -2000, RSPP.Период)
+                WHEN YEAR(RSPP.Период) > 2001 THEN RSPP.Период
+            END AS EventDate,
+            RSPP.Состояние AS EventState,
+            CO.OrderStateID AS CurrentState
+        FROM [oknastyle_biV2].[dbo].[РегистрыСведений.ПП_ПричиныПереоформления] RSPP
+        INNER JOIN #CustomerOrders CO ON CO.OrderID = RSPP.Заказ
+    ), CurrentStatusRun AS (
+        SELECT *,
+            MAX(CASE WHEN EventState <> CurrentState THEN EventDate END)
+                OVER (PARTITION BY OrderID) AS LastDifferentStateAt
+        FROM OrderHistory
+    )
     SELECT
-        RSPP.Заказ AS OrderID,
-        MIN(CASE
-                WHEN YEAR(RSPP.Период) <= 2001 THEN NULL
-                ELSE RSPP.Период
-            END) AS CreateDate
+        OrderID,
+        MIN(CASE WHEN YEAR(RawDate) > 2001 THEN RawDate END) AS CreateDate,
+        MIN(CASE WHEN EventState = CurrentState
+                  AND (LastDifferentStateAt IS NULL OR EventDate > LastDifferentStateAt)
+                 THEN EventDate END) AS CurrentStatusSince
     INTO #OrderCreateDates
-    FROM [oknastyle_biV2].[dbo].[РегистрыСведений.ПП_ПричиныПереоформления] RSPP
-    INNER JOIN #CustomerOrders CO
-        ON CO.OrderID = RSPP.Заказ
-    GROUP BY RSPP.Заказ;
+    FROM CurrentStatusRun
+    GROUP BY OrderID;
 
     CREATE CLUSTERED INDEX IX_OrderCreateDates_OrderID ON #OrderCreateDates(OrderID);
 
@@ -736,7 +754,8 @@ ON #Payments(OrderID);
         ON ZNPP._Fld6127_TYPE = @OrderDocType
        AND ZNPP._Fld6127_RTRef = @OrderDocRTRef
        AND ZNPP._Fld6127_RRRef = O.OrderID
-       AND ZNPP._Fld6118RRef = 0x99B8002590633BB311E177FF631F08AD
+       AND (ZNPP._Fld6118RRef = 0x99B8002590633BB311E177FF631F08AD
+            OR O.OrderNumber LIKE N'04-%')
     INNER JOIN [WST\WST].[oknastyle].[dbo].[_Document380] AS ZNP
         ON ZNP._IDRRef = ZNPP._Document380_IDRRef
     WHERE ZNP._Posted = 0x01
@@ -966,6 +985,7 @@ ON #Payments(OrderID);
     SELECT
         D._IDRRef AS SaleDocID,
         D._Fld14982_RRRef AS OrderID,
+        CASE WHEN O.OrderNumber LIKE N'04-%' THEN 1 ELSE 0 END AS Is04Order,
         CASE
             WHEN YEAR(D._Date_Time) < 3753 THEN D._Date_Time
             ELSE DATEADD(YEAR, -2000, D._Date_Time)
@@ -977,6 +997,7 @@ ON #Payments(OrderID);
        AND D._Fld14982_TYPE = @OrderDocType
        AND D._Fld14982_RTRef = 0x0000017D
     WHERE D._Posted = 0x01
+      AND (D._Marked = 0x00 OR O.OrderNumber NOT LIKE N'04-%' OR O.OrderNumber IS NULL)
       AND (
             (D._Date_Time >= @PrevYearStart AND D._Date_Time < '3753-01-01')
          OR (D._Date_Time >= DATEADD(YEAR, 2000, @PrevYearStart) AND D._Date_Time >= '3753-01-01')
@@ -994,12 +1015,14 @@ ON #Payments(OrderID);
         SUM(T._Fld15020) AS SoldQuantity
     INTO #Sales
     FROM #SalesDocs SD
-    INNER JOIN oknastyle.dbo._Document566_VT15014 T WITH (INDEX(NonClusteredIndex_20260505_141334))
+    LEFT JOIN oknastyle.dbo._Document566_VT15014 T WITH (INDEX(NonClusteredIndex_20260505_141334))
         ON T._Document566_IDRRef = SD.SaleDocID
        AND T._Fld15023RRef IN (
            0x99B8002590633BB311E177FF631F08AD,
-           0x811B74867AD9D52511ECD4F5167A7E31
+           0x811B74867AD9D52511ECD4F5167A7E31,
+           0x9B474CD98F08E56D11EED223FECC0B82
        )
+    WHERE SD.Is04Order = 1 OR T._Document566_IDRRef IS NOT NULL
     GROUP BY SD.OrderID
     OPTION (FORCE ORDER, LOOP JOIN, RECOMPILE);
 
@@ -1405,6 +1428,7 @@ ON #Payments(OrderID);
         RD.RouteStatus,
         C.[ОсновнойМенеджерПокупателя] AS Manager,
         CASE
+            WHEN OS.Наименование = N'Переоформление' THEN N'В обробці'
             WHEN S.SaleDate IS NOT NULL THEN N'Відвантажений'
             WHEN PR.ReadyMax IS NOT NULL THEN N'Готовий'
             WHEN PO.StartMax IS NOT NULL THEN N'У виробництві'
@@ -1414,6 +1438,8 @@ ON #Payments(OrderID);
             WHEN OS.Наименование = N'Отказ' THEN N'Відмова'
             WHEN OS.Наименование = N'Автоматический отказ-неоплачено' THEN N'Відмова'
             WHEN OS.Наименование = N'Рисунок - подтвержден' THEN N'Ескіз підтверджено'
+
+            WHEN CR.CalcState = 0xB39646D7043933E945715ED8D9452F32 THEN N'Замірник'
 
             WHEN CR.CalcState =
                  0xA267AAA90D55301D4E455425612DA59E
@@ -1442,7 +1468,11 @@ ON #Payments(OrderID);
         PCResult.DealerFolder AS DealerFolder,
         PCResult.IsBranch AS IsBranch,
         PCResult.BranchID AS BranchID,
-        PCResult.MainDealerUserID AS MainDealerUserID
+        PCResult.MainDealerUserID AS MainDealerUserID,
+        CASE WHEN OS.Наименование = N'Ждем оплати' THEN COALESCE(OCD.CurrentStatusSince, CASE WHEN CO.OrderStateChangedAt >= '1900-01-01' THEN CO.OrderStateChangedAt END) END AS AwaitingPaymentSince,
+        CASE WHEN OS.Наименование IN (N'Переоформление', N'Ждем подтверждения', N'Подтверждено', N'Ждем оплати')
+             THEN COALESCE(OCD.CurrentStatusSince, CASE WHEN CO.OrderStateChangedAt >= '1900-01-01' THEN CO.OrderStateChangedAt END)
+        END AS OrderStatusSince
     FROM #CalcRequests CR
     LEFT JOIN #Authors A
         ON A.AuthorID = CR.Автор

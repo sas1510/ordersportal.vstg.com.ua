@@ -53,7 +53,7 @@ class DealerConstructionsTests(SimpleTestCase):
     def test_seed_preserves_all_call_list_and_additional_dealer_guids(self):
         seed=seed_data()
         self.assertEqual(len(seed['calls']),74)
-        self.assertEqual(len(set(seed['calls'])|set(seed['additional_dealers'])),75)
+        self.assertEqual(len(set(seed['calls'])|set(seed['additional_dealers'])),76)
     def test_date_validation_and_calendar_months(self):
         self.assertEqual(three_months_before(date(2026,5,31)),date(2026,2,28))
         for params in ({'date_from':'bad'},{'date_from':'2026-10-29','date_to':'2026-10-01'},{'date_to':'2026-10-30'}):
@@ -91,7 +91,7 @@ class DealerConstructionsTests(SimpleTestCase):
         self.assertEqual({row['name'] for row in totals['orderStatuses']},{'Подтверждено','Ждем оплати','Отказ'})
         self.assertEqual({row['name'] for row in totals['applicationStatuses']},{'В обработке','Отказ','Новый просчет'})
         self.assertFalse(report['rows'][0]['applicationDetails'][0]['posted'])
-        self.assertEqual(len(application_states()),9)
+        self.assertEqual(len(application_states()),10)
 
 class DealerConstructionsApiTests(SimpleTestCase):
     seed=DealerConstructionsTests.seed

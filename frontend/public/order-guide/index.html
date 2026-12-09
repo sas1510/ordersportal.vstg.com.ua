@@ -1,0 +1,771 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Портал замовлень — інструкції</title>
+  <link rel="stylesheet" href="guide.css?v=guide-layout-26">
+  <script src="guide.js?v=guide-search-26" defer></script>
+  <script src="feedback.js?v=photo-1" defer></script>
+</head>
+<body>
+  <main>
+    <header id="guide-top">
+      <div class="guide-top-actions">
+        <a href="/orders" target="_top">← До замовлень</a>
+        <button id="guide-theme" type="button" aria-label="Увімкнути темну тему" title="Увімкнути темну тему"><span aria-hidden="true">☾</span></button>
+      </div>
+      <h1>Портал замовлень</h1>
+      <p><strong class="guide-audience">Інструкція для дилера</strong>
+      </p>
+      <p>Як подати заявку, знайти документи, підтвердити й оплатити замовлення.</p>
+
+
+    </header>
+
+    <div class="guide-layout">
+      <details class="guide-toc" open>
+        <summary>Зміст</summary>
+      <div class="guide-controls" hidden>
+        <label for="guide-search">Пошук в інструкції</label>
+        <input id="guide-search" type="search" placeholder="Наприклад, рекламація">
+        <p id="guide-search-status" role="status"></p>
+        <ul id="guide-search-results" hidden></ul>
+      </div>
+      <nav aria-label="Зміст інструкції">
+        <div class="guide-topic"><h3><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-shopping-bag" aria-hidden="true" focusable="false"><path d="M16 10a4 4 0 0 1-8 0"></path><path d="M3.103 6.034h17.794"></path><path d="M3.4 5.467a2 2 0 0 0-.4 1.2V20a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2V6.667a2 2 0 0 0-.4-1.2l-2-2.667A2 2 0 0 0 17 2H7a2 2 0 0 0-1.6.8z"></path></svg>Замовлення й прорахунки</h3><ul>
+          <li><a href="#create"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-plus" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M8 12h8"></path><path d="M12 8v8"></path></svg><span>Додати нове замовлення</span></a></li>
+          <li><a href="#track"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true" focusable="false"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg><span>Знайти заявку й перевірити статус</span></a></li>
+          <li><a href="#confirm"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg><span>Підтвердити замовлення</span></a></li>
+          <li><a href="#changes"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil" aria-hidden="true" focusable="false"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg><span>Редагування, видалення та відмова</span></a></li>
+          <li><a href="#order-tools"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-message-square" aria-hidden="true" focusable="false"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"></path></svg><span>Коментарі, пошук і швидкі дії</span></a></li>
+        </ul></div>
+        <div class="guide-topic"><h3><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-folder-open" aria-hidden="true" focusable="false"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"></path></svg>Файли й доставка</h3><ul>
+          <li><a href="#files"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-folder-open" aria-hidden="true" focusable="false"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"></path></svg><span>Переглянути файли замовлення</span></a></li>
+          <li><a href="#deliveries-extras"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-truck" aria-hidden="true" focusable="false"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"></path><path d="M15 18H9"></path><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"></path><circle cx="17" cy="18" r="2"></circle><circle cx="7" cy="18" r="2"></circle></svg><span>Доставки й допи</span></a></li>
+          <li><a href="#delivery-addresses"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pin" aria-hidden="true" focusable="false"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg><span>Переглянути адреси доставки</span></a></li>
+        </ul></div>
+        <div class="guide-topic"><h3><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg>Оплата</h3><ul>
+          <li><a href="#pay"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg><span>Сплатити з авансу</span></a></li>
+          <li><a href="#payment-page"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-credit-card" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg><span>Сторінка «Оплата»</span></a></li>
+          <li><a href="#cash-flow"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-credit-card" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg><span>Рух коштів</span></a></li>
+          <li><a href="#bills"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-credit-card" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg><span>Рахунки</span></a></li>
+          <li><a href="#pdf-comparison"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-credit-card" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg><span>Звірка сум із PDF</span></a></li>
+        </ul></div>
+        <div class="guide-topic"><h3><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wrench" aria-hidden="true" focusable="false"><path d="M14.7 6.3a1 1 0 0 0 0 1.4l1.6 1.6a1 1 0 0 0 1.4 0l3.106-3.105c.32-.322.863-.22.983.218a6 6 0 0 1-8.259 7.057l-7.91 7.91a1 1 0 0 1-2.999-3l7.91-7.91a6 6 0 0 1 7.057-8.259c.438.12.54.662.219.984z"></path></svg>Дозамовлення й рекламації</h3><ul>
+          <li><a href="#reorder"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-plus" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M8 12h8"></path><path d="M12 8v8"></path></svg><span>Створити дозамовлення</span></a></li>
+          <li><a href="#claims"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-alert" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg><span>Подати рекламацію</span></a></li>
+        </ul></div>
+        <div class="guide-topic"><h3><svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ticket" aria-hidden="true" focusable="false"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path></svg>Матеріали й допомога</h3><ul>
+          <li><a href="#portal-resources"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ticket" aria-hidden="true" focusable="false"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path></svg><span>Акції, матеріали й відео</span></a></li>
+          <li><a href="#change-password"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ticket" aria-hidden="true" focusable="false"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path></svg><span>Зміна пароля</span></a></li>
+          <li><a href="#iphone-home-screen"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-smartphone" aria-hidden="true" focusable="false" style="vertical-align:-0.12em"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"></rect><path d="M12 18h.01"></path></svg><span>Портал на початковому екрані iPhone</span></a></li>
+          <li><a href="#help"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-question-mark" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg><span>Допомога</span></a></li>
+        </ul></div>
+      </nav>
+      </details>
+      <div class="guide-content">
+    <section id="create">
+      <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-plus" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M8 12h8"></path><path d="M12 8v8"></path></svg>Додати нове замовлення</h2>
+      <p>Перед додаванням замовлення, підготуйте файл ZKZ. </p>
+      <ol>
+        <li>
+          <strong>Відкрийте форму.</strong> Відкрийте вкладку <strong>«Замовлення»</strong> та натисніть <strong>«Новий прорахунок»</strong>.
+          <figure>
+            <div class="annotated-screenshot">
+              <img src="images/new-calculation.png" alt="Вкладка «Замовлення» та кнопка «Новий прорахунок»" width="480" height="292">
+              <span class="screenshot-step point-orders" aria-hidden="true">1</span>
+              <span class="screenshot-step point-create" aria-hidden="true">2</span>
+            </div>
+            <figcaption>1 — вкладка «Замовлення». 2 — кнопка «Новий прорахунок».</figcaption>
+          </figure>
+        </li>
+        <li>
+          <strong>Виберіть спосіб отримання.</strong>
+          <ul>
+            <li><strong>«Моя адреса»</strong> — перевірте збережену адресу доставки або виберіть потрібну зі списку. Якщо адреси складу немає у списку, зверніться до менеджера.</li>
+            <li><strong>«Клієнтська адреса»</strong> — введіть ПІБ і телефон отримувача, вкажіть адресу, позначте точку на карті та збережіть. Кінцеву адресу погоджує менеджер.</li>
+            <li><strong>«Самовивіз»</strong> — виберіть цей варіант, якщо забираєте замовлення самостійно.</li>
+          </ul>
+        </li>
+        <li><strong>Прикріпіть файл.</strong> Натисніть <strong>«Завантажити файл (.zkz)»</strong> і виберіть файл із потрібним замовленням.</li>
+        <li>
+          <strong>За потреби вкажіть номер замовлення.</strong> Введіть власний номер або, якщо поле порожнє, натисніть зелену кнопку <strong>«Взяти номер із ZKZ»</strong> поруч із завантаженим файлом. Портал підставить до 14 символів назви файлу без розширення. Наприклад, із <code>PRYKLAD.ZKZ</code> підставиться <code>PRYKLAD</code>. Якщо номер уже введено, портал його збереже.
+          <figure>
+            <div class="annotated-screenshot">
+              <img src="images/calculation-form-original.png" alt="Зелена кнопка з підказкою «Взяти номер із ZKZ» поруч із назвою файлу" width="454" height="697" loading="lazy">
+              <span class="screenshot-outline" style="left: 40.5%; top: 52.5%; width: 6%; height: 3.9%;" aria-hidden="true"></span>
+            </div>
+            <figcaption>Жовтий контур показує, яку кнопку натиснути, щоб заповнити поле «Номер замовлення» з назви файлу.</figcaption>
+          </figure>
+        </li>
+        <li><strong>Збережіть прорахунок.</strong> Перевірте кількість конструкцій. За потреби додайте зображення або коментар і натисніть <strong>«Зберегти»</strong>. Після сповіщення про створення прорахунку знайдіть заявку у списку на вкладці <strong>«Замовлення»</strong>.</li>
+      </ol>
+    </section>
+
+    <section id="track">
+      <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true" focusable="false"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>Знайти заявку й перевірити статус</h2>
+      <ol>
+        <li>Угорі вкладки <strong>«Замовлення»</strong> виберіть, за які дати показати заявки:
+          <ul>
+            <li><strong>«Рік»</strong> — виберіть рік, а потім потрібний місяць або <strong>«Весь рік»</strong>.<figure><img src="images/orders-year-filter.png" alt="Режим «Рік», вибір року та місяця" width="417" height="43" loading="lazy"></figure></li>
+            <li><strong>«Період»</strong> — вкажіть початкову й кінцеву дати в полях <strong>«З»</strong> і <strong>«По»</strong>.<figure><img src="images/orders-date-range.png" alt="Режим «Період», поля «З» і «По»" width="544" height="32" loading="lazy"></figure></li>
+          </ul>
+        </li>
+        <li>У полі пошуку введіть номер прорахунку, номер замовлення, ім’я автора прорахунку або фразу з першого чи останнього коментаря. Якщо результатів немає, перевірте період і скиньте фільтр статусу.<figure><img src="images/orders-search-field.png" alt="Поле пошуку прорахунків і замовлень" width="356" height="55" loading="lazy"></figure></li>
+        <li>Знайдіть рядок прорахунку. Щоб переглянути окремі замовлення, розгорніть цей рядок. На комп’ютері можна натиснути блок <strong>«Замовлення»</strong> або <strong>«Конструкції»</strong>.</li>
+        <li>Перевірте статус біля номера потрібного замовлення. В одному прорахунку може бути кілька замовлень, і кожне може мати свій статус.</li>
+      </ol>
+      <h3>Що означають статуси</h3>
+      <table class="status-table" aria-label="Що означають статуси">
+        <thead>
+          <tr><th scope="col">Статус</th><th scope="col">Що означає</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Новий</th><td>Ви щойно завантажили файл і створили заявку. Вона очікує на обробку.</td></tr>
+          <tr><th scope="row">В обробці</th><td>Заявку опрацьовують. Якщо під час обробки виникло питання або проблема, про це можуть написати в коментарях. <a href="#order-comments">Перевірте коментарі до заявки</a>.</td></tr>
+          <tr><th scope="row">Очікуємо підтвердження</th><td>Відкрийте PDF, звірте дані й <a href="#confirm">підтвердьте потрібне замовлення</a>.</td></tr>
+          <tr><th scope="row">Очікуємо оплату</th><td>Перевірте суму до оплати. Якщо оплачуєте з авансу, відкрийте <a href="#pay">форму оплати на картці замовлення</a>.</td></tr>
+          <tr><th scope="row">Підтверджений</th><td>Замовлення підтверджено й очікує планування на виробництво.</td></tr>
+          <tr><th scope="row">У виробництві</th><td>Замовлення вже заплановано на виробництво й виготовляється.</td></tr>
+          <tr><th scope="row">Готовий</th><td>Замовлення виготовлено й очікує доставки.</td></tr>
+          <tr><th scope="row">Відвантажений</th><td>Замовлення завантажили в машину для доставки.</td></tr>
+          <tr><th scope="row">Замірник</th><td>Заявку створено через сервіс «Замірник».</td></tr>
+          <tr><th scope="row">Відмова</th><td>За заявкою оформлено відмову.</td></tr>
+        </tbody>
+      </table>
+      <h3>Переглянути етапи замовлення</h3>
+      <p>Натисніть на <strong>поточний статус у рядку потрібного замовлення</strong>. Під рядком відкриються етапи й доступні дати: оформлення, оплата, підтвердження, виробництво, готовність і доставка.</p>
+      <p>Щоб розгорнути етапи всіх замовлень прорахунку, натисніть блок статусу у верхньому рядку прорахунку.</p>
+      <figure>
+        <img src="images/order-production-stages.png" alt="Розгорнуті етапи замовлення зі статусом «У виробництві»" width="1594" height="453" loading="lazy">
+        <figcaption>Верхній статус відкриває етапи всіх замовлень прорахунку. Статус у рядку замовлення відкриває етапи цього замовлення.</figcaption>
+      </figure>
+    </section>
+
+    <section id="confirm">
+      <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-check" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="m9 12 2 2 4-4"></path></svg>Підтвердити замовлення</h2>
+      <ol>
+        <li>Відкрийте PDF потрібного замовлення. Для цього натисніть номер замовлення або відкрийте <strong>«Файли»</strong> на його картці. У PDF звірте номер замовлення, кількість і параметри конструкцій та загальну суму.</li>
+        <li>
+          Поверніться до картки цього замовлення й натисніть <strong>«Підтвердити»</strong>.
+          <figure>
+            <div class="annotated-screenshot">
+              <img src="images/order-list.png" alt="Кнопку «Підтвердити» на картці замовлення обведено жовтим контуром" width="1584" height="316" loading="lazy">
+              <span class="screenshot-outline file-location confirm-button-location" aria-hidden="true"></span>
+            </div>
+            <figcaption>Кнопка «Підтвердити» розташована праворуч у рядку замовлення, перед кнопкою «Сплатити».</figcaption>
+          </figure>
+        </li>
+        <li>
+          Якщо сумарна кількість конструкцій у всіх замовленнях прорахунку відрізняється від кількості в самому прорахунку, портал покаже попередження.
+          <figure>
+            <div class="guide-warning-example" inert=""><div class="confirm-modal-window"><div class="confirm-modal-border-top" style="background-color:#f39c12"><div class="confirm-modal-header"><span style="display:flex;align-items:center"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 576 512" height="40" width="40" xmlns="http://www.w3.org/2000/svg"><path d="M569.517 440.013C587.975 472.007 564.806 512 527.94 512H48.054c-36.937 0-59.999-40.055-41.577-71.987L246.423 23.985c18.467-32.009 64.72-31.951 83.154 0l239.94 416.028zM288 354c-25.405 0-46 20.595-46 46s20.595 46 46 46 46-20.595 46-46-20.595-46-46-46zm-43.673-165.346l7.418 136c.347 6.364 5.609 11.346 11.982 11.346h48.546c6.373 0 11.635-4.982 11.982-11.346l7.418-136c.375-6.874-5.098-12.654-11.982-12.654h-63.383c-6.884 0-12.356 5.78-11.981 12.654z"></path></svg></span><h3 style="font-size:18px">Увага</h3><span class="icon icon-cross confirm-close-btn"></span></div></div><div class="confirm-modal-body"><div class="confirm-icon-wrapper" style="background-color:#f39c1215"><div style="color:#f39c12"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 576 512" height="40" width="40" xmlns="http://www.w3.org/2000/svg"><path d="M569.517 440.013C587.975 472.007 564.806 512 527.94 512H48.054c-36.937 0-59.999-40.055-41.577-71.987L246.423 23.985c18.467-32.009 64.72-31.951 83.154 0l239.94 416.028zM288 354c-25.405 0-46 20.595-46 46s20.595 46 46 46 46-20.595 46-46-20.595-46-46-46zm-43.673-165.346l7.418 136c.347 6.364 5.609 11.346 11.982 11.346h48.546c6.373 0 11.635-4.982 11.982-11.346l7.418-136c.375-6.874-5.098-12.654-11.982-12.654h-63.383c-6.884 0-12.356 5.78-11.981 12.654z"></path></svg></div></div><p class="confirm-message">Сумарна кількість конструкцій у замовленнях (12) не збігається з кількістю у прорахунку (10).</p></div><div class="confirm-modal-footer"><button class="confirm-btn-confirm" style="background-color:#f39c12"><svg stroke="currentColor" fill="currentColor" stroke-width="0" viewBox="0 0 512 512" color="#fff" style="color:#fff" height="16" width="16" xmlns="http://www.w3.org/2000/svg"><path d="M173.898 439.404l-166.4-166.4c-9.997-9.997-9.997-26.206 0-36.204l36.203-36.204c9.997-9.998 26.207-9.998 36.204 0L192 312.69 432.095 72.596c9.997-9.997 26.207-9.997 36.204 0l36.203 36.204c9.997 9.997 9.997 26.206 0 36.204l-294.4 294.401c-9.998 9.997-26.207 9.997-36.204-.001z"></path></svg> Окей</button></div><div class="confirm-modal-border-bottom" style="background-color:#f39c12"></div></div></div>
+            <figcaption>Приклад вікна попередження з умовною кількістю конструкцій.</figcaption>
+          </figure>
+        </li>
+        <li>
+          Звірте кількість конструкцій у замовленні з PDF. Якщо дані замовлення правильні, натисніть <strong>«Окей»</strong> у попередженні, якщо воно з’явилося. Потім звірте номер у вікні підтвердження й натисніть <strong>«Підтвердити»</strong>. Якщо дані замовлення неправильні, скасуйте підтвердження й зверніться до менеджера.
+          <figure><img src="images/order-confirmation.png" alt="Вікно підтвердження з номером замовлення та зеленою кнопкою «Підтвердити»" width="529" height="419" loading="lazy"></figure>
+        </li>
+      </ol>
+    </section>
+
+    <section id="changes">
+      <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-pencil" aria-hidden="true" focusable="false"><path d="M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z"></path><path d="m15 5 4 4"></path></svg>Редагування, видалення та відмова</h2>
+      <p>Олівець і кошик розташовані праворуч у верхньому рядку прорахунку. Доступна дія залежить від того, чи вже оформлено замовлення.</p>
+      <figure>
+        <div class="annotated-screenshot">
+          <img src="images/order-list.png" alt="Праворуч у верхньому рядку прорахунку виділено олівець і кошик" width="1584" height="316" loading="lazy">
+          <span class="screenshot-outline file-location change-actions-location" aria-hidden="true"></span>
+        </div>
+        <figcaption>Олівець — редагування прорахунку. Кошик — видалення прорахунку або запит на відмову від оформленого замовлення.</figcaption>
+      </figure>
+      <h3>Редагувати прорахунок</h3>
+      <p>Поки з прорахунку ще не оформлено замовлення, натисніть <strong>олівець</strong>, внесіть зміни у формі й натисніть <strong>«Зберегти»</strong>.</p>
+      <h3>Видалити прорахунок</h3>
+      <p>Видалення доступне до оформлення замовлення, поки воно ще не перейшло до статусу <strong>«Очікуємо підтвердження»</strong>. Натисніть <strong>кошик</strong> і підтвердьте видалення у вікні.</p>
+      <figure>
+        <div class="annotated-screenshot">
+          <img src="images/calculation-delete.png" alt="Вікно підтвердження видалення прорахунку з кнопками «Скасувати» та «Видалити»" width="600" height="376" loading="lazy">
+          <span class="screenshot-outline file-location delete-form-button" aria-hidden="true"></span>
+        </div>
+        <figcaption>Підтвердження видалення прорахунку.</figcaption>
+      </figure>
+      <h3>Надіслати запит на відмову</h3>
+      <ol>
+        <li>Натисніть <strong>кошик</strong> у рядку прорахунку.</li>
+        <li>У вікні виберіть замовлення, від яких хочете відмовитися. До вибору доступні замовлення зі статусами <strong>«Очікуємо підтвердження»</strong> та <strong>«Очікуємо оплату»</strong>.</li>
+        <li>Натисніть <strong>«Надіслати відмову»</strong>.</li>
+      </ol>
+      <figure>
+        <div class="annotated-screenshot">
+          <img src="images/order-refusal.png" alt="Форма відмови з прапорцями біля замовлень і кнопкою «Надіслати відмову»" width="520" height="346" loading="lazy">
+          <span class="screenshot-outline file-location refusal-form-button" aria-hidden="true"></span>
+        </div>
+        <figcaption>Вибір замовлень для запиту на відмову.</figcaption>
+      </figure>
+    </section>
+
+    <section id="order-tools">
+      <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-message-square" aria-hidden="true" focusable="false"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"></path></svg>Коментарі, пошук і швидкі дії</h2>
+      <h3 id="order-comments">Історія коментарів</h3>
+      <p>У верхньому рядку прорахунку натисніть текст коментаря або <strong>«Без коментарів»</strong>. Відкриється історія повідомлень до цієї заявки. Якщо потрібно відповісти менеджеру, напишіть повідомлення у цьому вікні й натисніть кнопку надсилання.</p>
+      <figure><img src="images/guide-comment-entry.png" alt="Текст «Без коментарів» у рядку прорахунку" width="280" height="66" loading="lazy"></figure>
+      <h3>Пошук за всіма датами</h3>
+      <p>Введіть номер замовлення в поле пошуку й натисніть значок лупи <strong>«Знайти за всі дати»</strong>. Щоб повернутися до попереднього періоду, натисніть <strong>«Повернути період»</strong>.</p>
+      <figure><img src="images/orders-search-field.png" alt="Поле для введення номера замовлення" width="356" height="55" loading="lazy"></figure>
+      <h3>Розгорнути список і скопіювати дані</h3>
+      <ul>
+        <li><strong>«Розгорнути всі»</strong> відкриває прорахунки у поточному списку. <strong>«Згорнути всі»</strong> згортає їх.</li>
+        <li>Натисніть значок копіювання біля номера замовлення або суми, щоб скопіювати відповідне значення.</li>
+      </ul>
+      <figure><img src="images/guide-expand-marked.png" alt="Кнопка «Розгорнути всі»" width="257" height="92" loading="lazy"></figure>
+      <h3 id="order-notifications">Сповіщення, push і Telegram</h3>
+      <p><strong>Важливо для iPhone.</strong> Перед увімкненням push-сповіщень <a href="#iphone-home-screen">додайте ярлик ViknaStyle на початковий екран</a> і відкрийте портал із цього ярлика.</p>
+      <p>Натисніть дзвіночок у шапці порталу. У панелі <strong>«Сповіщення»</strong> можна переглянути повідомлення й нагадування про замовлення.</p>
+      <figure>
+        <img src="images/guide-notifications-bell.png" alt="Дзвіночок сповіщень між кнопками теми й виходу" width="173" height="86" loading="lazy">
+        <figcaption>Дзвіночок розташований у правій частині шапки, між перемикачем теми та кнопкою виходу.</figcaption>
+      </figure>
+      <ol>
+        <li><strong>Push-сповіщення.</strong> Натисніть <strong>«Ввімкнути»</strong> вгорі панелі. Коли браузер запитає дозвіл на сповіщення, натисніть <strong>«Дозволити»</strong>. Якщо раніше відхилили запит, дозвольте сповіщення в налаштуваннях сайту в браузері й повторіть крок.
+          <figure><img src="images/guide-push-enable.png" alt="Кнопка «Ввімкнути» в панелі сповіщень" width="488" height="49" loading="lazy"></figure>
+        </li>
+        <li><strong>Telegram.</strong> Натисніть значок паперового літачка. У вікні <strong>«Telegram бот»</strong> відскануйте QR-код телефоном або натисніть <strong>«Відкрити чат»</strong>, щоб перейти до бота в Telegram.
+          <figure><img src="images/guide-telegram.png" alt="QR-код і кнопка «Відкрити чат» у вікні Telegram-бота" width="241" height="321" loading="lazy"></figure>
+        </li>
+      </ol>
+      <p><strong>Які сповіщення надходять.</strong> Push повідомляє про нові повідомлення в чатах і нагадує про дії, які ще чекають на виконання. Наприклад, замовлення довго очікує підтвердження або дозамовлення — оплати. Нагадування можуть з’являтися після 24 годин, 48 годин або 7 днів. У Telegram надходять ті самі нагадування про замовлення й дозамовлення, що й у push. Щоб їх отримувати, відкрийте бота з порталу за кроком вище.</p>
+    </section>
+
+    <section id="files">
+      <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-folder-open" aria-hidden="true" focusable="false"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"></path></svg>Переглянути файли замовлення</h2>
+      <figure>
+        <div class="annotated-screenshot">
+          <img src="images/order-list.png" alt="У верхньому рядку є кнопка «Файли» прорахунку, а нижче — кнопки «Файли» окремих замовлень" width="1584" height="316" loading="lazy">
+          <span class="screenshot-outline file-location calculation-file-location" aria-hidden="true"></span>
+          <span class="screenshot-step calculation-file-marker" aria-hidden="true">1</span>
+          <span class="screenshot-outline file-location order-file-location" aria-hidden="true"></span>
+          <span class="screenshot-step order-file-marker" aria-hidden="true">2</span>
+        </div>
+        <figcaption>1 — «Файли» у верхньому рядку прорахунку. 2 — «Файли» у рядку окремого замовлення.</figcaption>
+      </figure>
+      <h3>Файли прорахунку</h3>
+      <ol>
+        <li>У списку замовлень знайдіть рядок із підписом <strong>«Номер прорахунку»</strong>. На комп’ютері кнопка <strong>«Файли»</strong> розташована праворуч у цьому рядку, над <strong>«Адреса доставки»</strong>. Розгортати окремі замовлення для цього не потрібно.</li>
+        <li>Натисніть <strong>«Файли»</strong>. У вікні <strong>«Файли прорахунку»</strong> можна завантажити прикріплений ZKZ і переглянути зображення, якщо їх додали.</li>
+      </ol>
+      <figure>
+        <div class="annotated-screenshot">
+          <img src="images/calculation-files.png" alt="Вікно файлів прорахунку з кнопкою завантаження ZKZ" width="734" height="329" loading="lazy">
+          <span class="screenshot-outline file-location calculation-attachment" aria-hidden="true"></span>
+        </div>
+        <figcaption>Прикріплений ZKZ. Кнопка завантаження розташована праворуч від назви файлу.</figcaption>
+      </figure>
+      <h3>Файли окремого замовлення</h3>
+      <ol>
+        <li>На комп’ютері знайдіть потрібний прорахунок. Натисніть у його рядку <strong>«Замовлення»</strong>, <strong>«Конструкції»</strong> або статус <strong>«Очікуємо підтвердження»</strong>, щоб розгорнути список замовлень.</li>
+        <li>Знайдіть потрібне замовлення за номером і натисніть <strong>«Файли»</strong> у рядку цього замовлення. Тут будуть доступні PDF, фото й інші вкладення, якщо їх додано.</li>
+        <li>Для перегляду натисніть значок ока біля потрібного файлу. Також можна відкрити PDF, натиснувши номер замовлення у списку.</li>
+      </ol>
+
+      <div class="screenshots">
+        <figure>
+          <div class="annotated-screenshot">
+            <img src="images/order-files.png" alt="Вікно файлів замовлення з трьома групами вкладень" width="733" height="748" loading="lazy">
+            <span class="screenshot-outline file-location order-pdf-group" aria-hidden="true"></span>
+            <span class="screenshot-outline file-location order-zkz-group" aria-hidden="true"></span>
+            <span class="screenshot-outline file-location order-photo-group" aria-hidden="true"></span>
+          </div>
+          <figcaption>Згори вниз: «PDF», «Файли» (ZKZ) і «Фотографії об’єкта».</figcaption>
+        </figure>
+        <figure>
+          <img src="images/order-pdf.png" alt="Перегляд PDF замовлення в порталі" width="1248" height="784" loading="lazy">
+          <figcaption>Перегляд PDF замовлення.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section id="deliveries-extras">
+      <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-truck" aria-hidden="true" focusable="false"><path d="M14 18V6a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2v11a1 1 0 0 0 1 1h2"></path><path d="M15 18H9"></path><path d="M19 18h2a1 1 0 0 0 1-1v-3.65a1 1 0 0 0-.22-.624l-3.48-4.35A1 1 0 0 0 17.52 8H14"></path><circle cx="17" cy="18" r="2"></circle><circle cx="7" cy="18" r="2"></circle></svg>Доставки й допи</h2>
+      <div class="screenshots screenshots--forms">
+        <div>
+          <h3>Доставки</h3>
+          <ol>
+            <li>На вкладці <strong>«Замовлення»</strong> натисніть <strong>«Доставки»</strong> й виберіть дату або <strong>«Усі дати»</strong>.</li>
+            <li>Для перегляду в порталі ввімкніть <strong>«Показувати доставки»</strong>. Потрібні прорахунки розгорнуться автоматично.</li>
+            <li>Натисніть <strong>«Завантажити PDF»</strong>. Для PDF без сум зніміть прапорець <strong>«Друкувати суми»</strong>. Такий PDF зручно використовувати під час розвантаження, щоб звіряти замовлення за списком.</li>
+          </ol>
+          <figure>
+            <div class="annotated-screenshot">
+              <img src="images/deliveries-menu.png" alt="Форма перегляду доставок із прапорцем «Показувати доставки», вибором дати й кнопкою «Завантажити PDF»" width="334" height="206" loading="lazy">
+              <span class="screenshot-outline file-location deliveries-preview-fields" aria-hidden="true"></span>
+            </div>
+            <figcaption>Вибір дати та перегляд доставок.</figcaption>
+          </figure>
+        </div>
+        <div>
+          <h3>Допи</h3>
+          <ol>
+            <li>Розгорніть прорахунок і натисніть <strong>на кількість у блоці «Допи»</strong> в рядку потрібного замовлення.</li>
+            <li>У вікні перегляньте матеріали, довжину й кількість.</li>
+            <li>Якщо за прорахунком оформлено кілька замовлень, виберіть <strong>«Лише дане замовлення»</strong> або <strong>«Усі замовлення прорахунку»</strong>. Натисніть <strong>«Завантажити PDF»</strong>.</li>
+          </ol>
+          <figure>
+            <img src="images/additional-items-detail.png" alt="Вікно «Допи» з переліком матеріалів, вибором замовлень і кнопкою «Завантажити PDF»" width="721" height="403" loading="lazy">
+            <figcaption>Деталізація допів і завантаження переліку в PDF.</figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section id="delivery-addresses">
+      <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pin" aria-hidden="true" focusable="false"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg>Переглянути адреси доставки</h2>
+      <ol>
+        <li>У верхньому рядку потрібного прорахунку натисніть <strong>«Адреса доставки»</strong>. На телефоні в картці прорахунку натисніть <strong>«Адреса доставки»</strong>.
+        <figure>
+          <div class="annotated-screenshot">
+            <img src="images/order-list.png" alt="У верхньому рядку прорахунку виділено «Адреса доставки» під пунктом «Файли»" width="1584" height="316" loading="lazy">
+            <span class="screenshot-outline file-location" style="left: 67%; top: 18%; width: 6.4%; height: 11.6%;" aria-hidden="true"></span>
+          </div>
+          <figcaption>На комп’ютері «Адреса доставки» розташована під пунктом «Файли» у верхньому рядку прорахунку.</figcaption>
+        </figure>
+        </li>
+        <li>У вікні перевірте адресу прорахунку й адреси біля номерів окремих замовлень. Якщо в заявці є дані отримувача, вони теж відображаються у вікні.</li>
+        <li>Щоб скопіювати номери замовлень разом з адресами, натисніть <strong>«Скопіювати всі»</strong>.</li>
+      </ol>
+      <figure>
+        <img src="images/delivery-address.png" alt="Вікно адрес доставки з адресою прорахунку, адресами окремих замовлень і кнопкою «Скопіювати всі»" width="462" height="365" loading="lazy">
+        <figcaption>У вікні видно адресу прорахунку й адреси окремих замовлень. Кнопка «Скопіювати всі» розташована внизу ліворуч.</figcaption>
+      </figure>
+    </section>
+
+    <section id="pay">
+      <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-wallet" aria-hidden="true" focusable="false"><path d="M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1"></path><path d="M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4"></path></svg>Сплатити з авансу</h2>
+      <ol>
+        <li>
+          На картці потрібного замовлення натисніть <strong>«Сплатити»</strong>.
+          <figure>
+            <div class="annotated-screenshot">
+              <img src="images/order-list.png" alt="Кнопку «Сплатити» в рядку замовлення обведено жовтим контуром" width="1584" height="316" loading="lazy">
+              <span class="screenshot-outline file-location pay-button-location" aria-hidden="true"></span>
+            </div>
+            <figcaption>Кнопка «Сплатити» праворуч у рядку замовлення, поруч із кнопкою «Підтвердити».</figcaption>
+          </figure>
+        </li>
+        <li>Перевірте номер замовлення у заголовку форми, валюту та <strong>«Суму до оплати»</strong>.</li>
+        <li>Виберіть <strong>«Авансовий договір»</strong> і перевірте доступний залишок.</li>
+        <li>Вкажіть <strong>«Суму оплати»</strong> вручну або натисніть <strong>«50%»</strong> чи <strong>«100%»</strong>, щоб підставити половину або всю суму до оплати. Якщо залишок авансу менший, портал підставить доступну суму.</li>
+        <li>Перевірте суму, яку буде списано, та натисніть <strong>«Оплатити»</strong>.</li>
+      </ol>
+      <figure>
+        <div class="annotated-screenshot">
+          <img src="images/order-payment.png" alt="Форма оплати замовлення з виділеним полем «Авансовий договір»" width="431" height="543" loading="lazy">
+          <span class="screenshot-outline file-location payment-contract-field" aria-hidden="true"></span>
+        </div>
+        <figcaption>Відкрийте виділений список і виберіть авансовий договір для оплати.</figcaption>
+      </figure>
+    </section>
+
+    <section id="payment-page">
+      <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-credit-card" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg>Фінанси → Оплата</h2>
+      <p>У верхньому меню відкрийте <strong>«Фінанси» → «Оплата»</strong>.</p>
+      <h3>Як формуються суми під іменем дилера</h3>
+      <figure>
+        <img src="images/finance-header-redacted.png" alt="Під іменем дилера зелений рядок показує аванс, червоний — борг" width="190" height="83" loading="lazy">
+        <figcaption>Зверху зелений рядок авансу, під ним червоний рядок боргу.</figcaption>
+      </figure>
+      <ul>
+        <li><strong>Зелена сума — залишок авансу.</strong> Портал підсумовує залишки коштів на авансових договорах. Наприклад, якщо на одному договорі залишилося 6 000 грн, а на іншому — 4 000 грн, у шапці буде 10 000 грн. Доступну суму конкретного договору можна перевірити під час оплати.</li>
+        <li><strong>Червона сума — загальний борг за замовленнями.</strong> До неї входять суми за замовленнями без передоплати, суми за частково оплаченими замовленнями до маршруту або реалізації, зокрема недоавансованими, і непогашений борг за замовленнями з маршрутом або реалізацією. Картка «Недоавансовані» на сторінці «Оплата» допомагає знайти такі замовлення. До червоної суми її підсумок окремо не додається.</li>
+      </ul>
+      <p>Портал показує аванс і борг окремо та не віднімає зелений залишок від червоної суми. Якщо є кілька валют, показники відображаються окремо для кожної.</p>
+
+      <h3>Пошук і фільтри</h3>
+      <p>Ліворуч є три способи звузити список. У <strong>«Пошуку»</strong> введіть номер конкретного замовлення. У блоці <strong>«Статуси»</strong> виберіть потрібний етап. У блоці <strong>«Договори»</strong> виберіть основний договір, якщо хочете бачити лише замовлення за ним.</p>
+
+      <h3>Показники боргу</h3>
+      <p>Картки вгорі сторінки показують, на якому етапі виник залишок до оплати. Суми відображаються окремо за валютами. Якщо сума в картці доступна для натискання, натисніть її, щоб побачити замовлення, які увійшли до розрахунку.</p>
+      <figure>
+        <img src="images/finance-debt-cards.png" alt="Сім карток показників боргу у верхній частині сторінки «Фінанси»" width="1533" height="278" loading="lazy">
+        <figcaption>Показники боргу на сторінці «Фінанси → Оплата».</figcaption>
+      </figure>
+      <table class="status-table finance-metrics" aria-label="Показники боргу">
+        <thead>
+          <tr><th scope="col">Показник</th><th scope="col">Що означає</th></tr>
+        </thead>
+        <tbody>
+          <tr><th scope="row">Без передоплати</th><td>Повна вартість замовлень до реалізації, за якими ще не зараховано коштів. Наприклад, якщо замовлення коштує 20 000 грн і зараховано 0 грн, у цій картці буде 20 000 грн. Якщо ви щойно сплатили, перевірте, чи платіж уже зараховано.</td></tr>
+          <tr><th scope="row">Недоавансовані</th><td>Замовлення, за якими зарахована передоплата нижча за потрібну. Картка показує <strong>повний залишок до оплати</strong> за цими замовленнями. Наприклад, замовлення коштує 20 000 грн, потрібно внести 10 000 грн авансу, а зараховано 6 000 грн. До потрібного авансу бракує 4 000 грн, а в картці буде 14 000 грн залишку.</td></tr>
+          <tr><th scope="row">В роботі</th><td>Залишок до оплати за частково оплаченими замовленнями, які ще в роботі. Наприклад, якщо замовлення коштує 20 000 грн, зараховано 12 000 грн і портал відносить замовлення до цього етапу, тут буде 8 000 грн.</td></tr>
+          <tr><th scope="row">Борг після реалізації</th><td>Підсумкова сума двох карток у тій самій валюті: <strong>«Борг після завершення маршруту»</strong> та <strong>«Гроші в дорозі»</strong>. Наприклад, 8 000 грн після завершення маршруту та 3 000 грн у дорозі дадуть 11 000 грн у підсумку.</td></tr>
+          <tr><th scope="row">Борг після завершення маршруту</th><td>Непогашений залишок за замовленнями, для яких в обліку вже завершено маршрут. Якщо за замовленням зараховано часткову оплату, до суми входить тільки залишок. Натисніть на суму, щоб побачити перелік замовлень і звірити конкретний запис.</td></tr>
+          <tr><th scope="row">Гроші в дорозі</th><td>Суми за відвантаженими замовленнями, які в обліку ще проходять як гроші в дорозі. Портал показує їх окремо від боргу після завершення маршруту й додає до підсумку після реалізації. Натисніть на суму, щоб побачити, які замовлення увійшли до картки.</td></tr>
+          <tr><th scope="row">Борг &gt; 10 дн.</th><td>Частина непогашеного боргу після завершення маршруту. Відлік іде від дати завершення маршруту, і сума потрапляє сюди, коли минуло щонайменше 10 календарних днів.</td></tr>
+        </tbody>
+      </table>
+
+      <h3>1. Ваші аванси на договорах</h3>
+      <p>Під показниками боргу видно залишок коштів на кожному авансовому договорі та його валюту. Перед оплатою перевірте, чи вистачає коштів у валюті замовлення. Під час оплати виберіть авансовий договір, з якого потрібно списати кошти.</p>
+
+      <h3>2. Замовлення до оплати</h3>
+      <p>У кожному рядку видно номер, дату й статус. <strong>«Сума»</strong> показує повну вартість, <strong>«Оплачено»</strong> — скільки вже зараховано, а <strong>«Залишок»</strong> — скільки ще потрібно сплатити. Натисніть номер, щоб відкрити файли замовлення. Кнопка <strong>«Оплатити»</strong> у цьому рядку відкриває форму оплати саме цього замовлення.</p>
+
+      <figure>
+        <div class="annotated-screenshot">
+          <img src="images/payment-order-list-marked.png" width="1573" height="337" alt="Позначка 1 біля авансового договору. Позначка 2 біля списку замовлень до оплати." loading="lazy">
+          <span class="screenshot-step" style="left: 21%; top: 21%;" aria-hidden="true">1</span>
+          <span class="screenshot-step" style="left: 15.5%; top: 35%;" aria-hidden="true">2</span>
+        </div>
+        <figcaption><strong>1.</strong> Авансовий договір і доступні кошти. <strong>2.</strong> Замовлення до оплати. У кожному рядку є «Сума», «Оплачено», «Залишок» і кнопка «Оплатити». Праворуч над списком — «Оплатити декілька замовлень».</figcaption>
+      </figure>
+      <h3>Оплатити одне замовлення</h3>
+      <ol>
+        <li>У полі пошуку ліворуч введіть номер замовлення. У його рядку перевірте <strong>«Залишок»</strong> — суму, яку ще потрібно оплатити.</li>
+        <li>Натисніть <strong>«Оплатити»</strong> праворуч у цьому рядку. У заголовку форми перевірте номер замовлення.</li>
+        <li>У списку <strong>«Авансовий договір»</strong> виберіть договір у валюті замовлення. Під списком перевірте <strong>«Доступно»</strong>. Нижче, у полі <strong>«Сума оплати»</strong>, введіть суму вручну або скористайтеся кнопками <strong>«50%»</strong> і <strong>«100%»</strong>.</li>
+        <li>Натисніть <strong>«Оплатити»</strong> внизу форми. Після сповіщення перевірте <strong>«Оплачено»</strong> та <strong>«Залишок»</strong> у рядку замовлення.</li>
+      </ol>
+
+      <figure>
+        <div class="annotated-screenshot">
+          <img src="images/order-payment.png" alt="Форма оплати одного замовлення зі списком авансових договорів і кнопкою «Оплатити»" width="431" height="543" loading="lazy">
+          <span class="screenshot-outline file-location payment-contract-field" aria-hidden="true"></span>
+          <span class="screenshot-outline file-location finance-pay-submit" aria-hidden="true"></span>
+        </div>
+        <figcaption>Вибір авансового договору в середині форми та кнопка оплати внизу.</figcaption>
+      </figure>
+
+      <h3>Оплатити декілька замовлень</h3>
+      <figure>
+        <div class="annotated-screenshot">
+          <img src="images/finance-batch-payment.png" alt="Режим оплати кількох замовлень: авансовий договір угорі, прапорець і сума в рядку, кнопка «Оплатити вибрані» над списком" width="1499" height="443" loading="lazy">
+          <span class="screenshot-outline file-location batch-contract-location" aria-hidden="true"></span>
+          <span class="screenshot-step batch-marker-contract" aria-hidden="true">1</span>
+          <span class="screenshot-outline file-location batch-selection-location" aria-hidden="true"></span>
+          <span class="screenshot-step batch-marker-selection" aria-hidden="true">2</span>
+          <span class="screenshot-outline file-location batch-submit-location" aria-hidden="true"></span>
+          <span class="screenshot-step batch-marker-submit" aria-hidden="true">3</span>
+        </div>
+        <figcaption><strong>1.</strong> Виберіть авансовий договір. <strong>2.</strong> Позначте замовлення й перевірте суму. <strong>3.</strong> Натисніть «Оплатити вибрані».</figcaption>
+      </figure>
+      <ol>
+        <li>На комп’ютері натисніть <strong>«Оплатити декілька замовлень»</strong> над списком.</li>
+        <li>Під назвою <strong>«Замовлення до оплати»</strong> відкриється поле <strong>«Авансовий договір»</strong>. Виберіть, звідки списати кошти. Перевірте суму <strong>«Доступно»</strong>.</li>
+        <li>У рядках потрібних замовлень поставте прапорці біля поля <strong>«Сума»</strong>. Вибирайте замовлення одного основного договору. Суму в кожному рядку можна змінити вручну або скористатися кнопками <strong>«50%»</strong> і <strong>«100%»</strong>.</li>
+        <li>Якщо треба оплатити весь доступний список, скористайтеся кнопкою <strong>«Вибрати всі»</strong>. Портал підбере замовлення одного основного договору з поточного списку в межах доступного авансу. Перевірте, які замовлення та суми він вибрав.</li>
+        <li>Під вибраним авансовим договором звірте <strong>«Обрано на суму»</strong> і <strong>«Залишок авансу»</strong>. Над списком натисніть <strong>«Оплатити вибрані»</strong> та дочекайтеся сповіщення про оновлення сум.</li>
+      </ol>
+      <p><strong>Основний договір</strong> визначає, які замовлення можна оплатити разом. <strong>Авансовий договір</strong> визначає, звідки спишуться кошти. Якщо змінити авансовий договір, замовлення потрібно вибрати заново.</p>
+    </section>
+
+    <section id="cash-flow">
+      <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-credit-card" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg>Фінанси → Рух коштів</h2>
+      <p>Тут можна перевірити, чи зараховано поповнення або списання та як після операції змінився залишок.</p>
+      <figure>
+        <img src="images/finance-cash-flow-redacted.png" alt="Рух коштів: фільтр за датами, списання з авансового договору та рознесення коштів на замовлення" width="1919" height="388" loading="lazy">
+        <figcaption>Період задається над таблицею. Розгорнутий рядок «Рознесення коштів» показує, на яке замовлення зараховано оплату.</figcaption>
+      </figure>
+      <ol>
+        <li>У верхньому меню відкрийте <strong>«Фінанси» → «Рух коштів»</strong>.</li>
+        <li>У полях <strong>«Від»</strong> і <strong>«До»</strong> виберіть період, який охоплює дату платежу, та натисніть <strong>«Пошук»</strong>.</li>
+        <li>Знайдіть операцію за датою та сумою. Поповнення шукайте в колонці <strong>«Прихід»</strong>, списання — у <strong>«Розхід»</strong>. Звірте договір у колонці <strong>«Деталізація / Договір»</strong>, а суму після операції — у <strong>«Залишок»</strong>.</li>
+        <li>Якщо операцію можна розгорнути, відкрийте її деталізацію, щоб побачити, на які замовлення рознесено кошти. Якщо операції ще немає, перевірте дати й оновіть список.</li>
+      </ol>
+      <p>На комп’ютері кнопка <strong>«Excel»</strong> завантажує звіт за вибраний період.</p>
+    </section>
+
+    <section id="bills">
+      <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-credit-card" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg>Фінанси → Рахунки</h2>
+      <p>Відкрийте <strong>«Фінанси» → «Рахунки»</strong> і натисніть <strong>«+ Додати рахунок»</strong>. Якщо авансу не вистачає, перейти до створення рахунка можна також за посиланням у формі оплати.</p>
+      <figure>
+        <div class="annotated-screenshot">
+          <img src="images/bills-add-button.png" alt="Фільтр за датами, кнопка «Пошук» і виділена кнопка «Додати рахунок»" width="735" height="176" loading="lazy">
+          <span class="screenshot-outline" style="left: 71.5%; top: 53%; width: 26.2%; height: 29%;" aria-hidden="true"></span>
+        </div>
+        <figcaption>На сторінці «Рахунки» натисніть «+ Додати рахунок».</figcaption>
+      </figure>
+      <figure>
+        <div class="annotated-screenshot">
+          <img src="images/order-payment.png" alt="Форма оплати з посиланням на створення рахунка для поповнення авансу" width="431" height="543" loading="lazy">
+          <span class="screenshot-outline file-location" style="left: 7%; top: 48.7%; width: 85%; height: 4.1%;" aria-hidden="true"></span>
+        </div>
+        <figcaption>У формі оплати натисніть «Створити рахунок на поповнення авансового договору».</figcaption>
+      </figure>
+      <h3>1. Виберіть, хто виставляє рахунок і на кого</h3>
+      <figure>
+        <img src="images/bill-requisites.png" alt="Вибір реквізитів рахунка з виділеними полями «Контрагент» та «Авансовий договір»" width="820" height="631" loading="lazy">
+        <figcaption>Спочатку виберіть контрагента, на якого потрібно виставити рахунок.</figcaption>
+      </figure>
+      <dl>
+        <dt><strong>Організація</strong></dt>
+        <dd>Організація, яка виставляє рахунок і отримує оплату. Після її вибору портал покаже доступні банківські рахунки.</dd>
+        <dt><strong>Рахунок для оплати</strong></dt>
+        <dd>Банківський рахунок вибраної організації, на який потрібно переказати кошти.</dd>
+        <dt><strong>Контрагент — на кого виставити рахунок</strong></dt>
+        <dd>Виберіть зі списку покупця, якого потрібно вказати в рахунку. Якщо оплачуєте від імені ФОП або компанії, звірте їхню повну назву. Саме поле «Контрагент» визначає, на кого буде сформовано рахунок. Якщо потрібного контрагента немає у списку, зверніться до менеджера, щоб додати нового.</dd>
+        <dt><strong>Авансовий договір</strong></dt>
+        <dd>Виберіть договір, на який потрібно зарахувати поповнення. Список відкриється після вибору контрагента.</dd>
+        <dt><strong>Додати адресу ТТН</strong></dt>
+        <dd>Позначте, якщо потрібна адреса для ТТН. З’являться необов’язкові поля «Населений пункт», «Вулиця» та «Будинок».</dd>
+      </dl>
+      <h3 id="bill-new-buyer">Додати нового покупця для рахунка</h3>
+      <p>Якщо потрібного покупця немає в полі <strong>«Контрагент»</strong>, зверніться до менеджера. Після підтвердження від менеджера оновіть сторінку й виберіть покупця.</p>
+      <h3>2. Заповніть позиції</h3>
+      <p>Виберіть <strong>товар</strong>, вкажіть <strong>кількість</strong> і <strong>ціну за одиницю</strong>. Для позицій, де важливі габарити, заповніть <strong>ширину</strong> й <strong>висоту</strong>. Кнопка додавання позиції відкриває ще один рядок.</p>
+      <h3>3. Перевірте підсумок і створіть рахунок</h3>
+      <dl>
+        <dt><strong>Загальна сума</strong></dt>
+        <dd>Заповнюється автоматично з позицій. Якщо сума неправильна, поверніться до попереднього кроку й виправте кількість або ціну.</dd>
+        <dt><strong>Дата оплати</strong></dt>
+        <dd>Вкажіть дату, на яку планується оплата.</dd>
+        <dt><strong>Дата доставки</strong></dt>
+        <dd>Вкажіть заплановану дату доставки.</dd>
+        <dt><strong>Коментар</strong></dt>
+        <dd>За потреби додайте примітку до рахунка.</dd>
+      </dl>
+      <h3>Знайдіть рахунок і завантажте PDF</h3>
+      <ol>
+        <li>На сторінці <strong>«Рахунки»</strong> задайте період і натисніть <strong>«Пошук»</strong>.</li>
+        <li>Знайдіть рахунок за номером або датою й натисніть <strong>«PDF»</strong> у його рядку. Перед оплатою звірте, на кого виставлено рахунок, кому переказувати кошти, суму й призначення платежу.</li>
+        <li>Після оплати перевірте зарахування у <a href="#cash-flow">«Русі коштів»</a>.</li>
+      </ol>
+      <h3>Перевірити зарахування оплати</h3>
+      <p><strong>Приклад.</strong> Ви сплатили 10 000 грн за рахунком на поповнення авансу. Платіж з’явиться в колонці «Прихід» після того, як бухгалтерія опрацює його й зарахує кошти на авансовий договір.</p>
+      <ol>
+        <li>У <strong>«Фінанси» → «Рахунки»</strong> відкрийте PDF і звірте суму платежу та контрагента.</li>
+        <li>У <a href="#cash-flow">«Русі коштів»</a> виберіть період, що охоплює дату платежу. Знайдіть 10 000 грн у колонці <strong>«Прихід»</strong> і звірте авансовий договір у колонці <strong>«Деталізація / Договір»</strong>.</li>
+      </ol>
+      <h3>Що робити, якщо рознесення коштів не видно</h3>
+      <p>Після натискання <strong>«Сплатити»</strong> зачекайте <strong>5 хвилин</strong> перед оплатою наступного замовлення. Відкрийте <a href="#cash-flow">«Фінанси» → «Рух коштів»</a>, виберіть період, що охоплює дату операції, і натисніть <strong>«Оновити»</strong>.</p>
+      <ol>
+        <li>Знайдіть списання за сумою в колонці <strong>«Розхід»</strong> і звірте авансовий договір.</li>
+        <li>Якщо в списку є рядок <strong>«Рознесення коштів»</strong>, відкрийте його деталізацію і звірте номер замовлення та суму оплати.</li>
+        <li>Якщо після кількох хвилин очікування й оновлення списання не видно або списання є, але немає рядка «Рознесення коштів», зверніться до менеджера. Повідомте номер замовлення, дату й час операції та суму, щоб він міг перевірити зарахування.</li>
+      </ol>
+    </section>
+
+    <section id="pdf-comparison">
+      <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-credit-card" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg>Звірка сум із PDF</h2>
+      <ol>
+        <li>Двічі натисніть на своє ім’я в шапці порталу. Відкриється вікно <strong>«Порівняння сум PDF»</strong>.</li>
+        <li>Виберіть дати <strong>«Від»</strong> і <strong>«До»</strong>, вкажіть мінімальну розбіжність і натисніть <strong>«Звірити»</strong>.</li>
+        <li>У результатах зіставте суму PDF із сумою на порталі. Якщо є розбіжності, їх можна завантажити через <strong>«Експорт Excel»</strong>.</li>
+      </ol>
+      <figure>
+        <img src="images/pdf-comparison-redacted.png" alt="Вікно порівняння сум PDF із періодом, порогом і таблицею розбіжностей" width="1496" height="703" loading="lazy">
+        <figcaption>Результат звірки сум замовлень у PDF і на порталі.</figcaption>
+      </figure>
+    </section>
+
+    <section id="reorder">
+      <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-plus" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M8 12h8"></path><path d="M12 8v8"></path></svg>Створити дозамовлення</h2>
+      <h3>Із картки замовлення</h3>
+      <ol class="screenshots guide-steps-single">
+        <li>
+          <p><strong>Відкрийте форму.</strong> У рядку потрібного замовлення натисніть синю кнопку «Дозамовлення» поруч із кнопкою «Сплатити».</p>
+          <figure>
+            <div class="annotated-screenshot">
+              <img src="images/reorder-button.png" alt="Синя кнопка «Дозамовлення» праворуч від кнопки «Сплатити» в рядку замовлення" width="546" height="117" loading="lazy">
+              <span class="screenshot-outline file-location reorder-button-location" aria-hidden="true"></span>
+            </div>
+          </figure>
+        </li>
+        <li>
+          <p><strong>Заповніть форму.</strong> Перевірте номер замовлення або введіть його, якщо поле порожнє. Виберіть елемент, вкажіть кількість, перевірте адресу й натисніть «Додати». За потреби прикріпіть фото або залиште коментар.</p>
+          <figure>
+            <div class="annotated-screenshot">
+              <img src="images/reorder-form.png" alt="Форма «Дозамовлення» з полем номера, вибором елемента, кількістю та кнопкою «Додати». Адресу приховано." width="480" height="685" loading="lazy">
+              <span class="screenshot-outline file-location reorder-item-location" aria-hidden="true"></span>
+              <span class="screenshot-outline file-location reorder-add-location" aria-hidden="true"></span>
+            </div>
+          </figure>
+        </li>
+      </ol>
+      <h3>Без прив’язки до замовлення</h3>
+      <p>У меню <strong>«Сервіс»</strong> відкрийте <strong>«Дозамовлення»</strong> й натисніть <strong>«Нове додаткове замовлення»</strong>. Щоб створити заявку без прив’язки до основного замовлення, позначте <strong>«Без замовлення»</strong>, заповніть форму й натисніть <strong>«Додати»</strong>.</p>
+      <figure>
+        <div class="annotated-screenshot">
+          <img src="images/reorder-list.png" alt="Сторінка дозамовлень із кнопкою «Нове додаткове замовлення» ліворуч і списком заявок праворуч" width="1190" height="340" loading="lazy">
+          <span class="screenshot-outline file-location reorder-new-location" aria-hidden="true"></span>
+          <span class="screenshot-outline file-location reorder-list-location" aria-hidden="true"></span>
+        </div>
+        <figcaption>Ліворуч — кнопка створення. Праворуч — список, де з’явиться нова заявка.</figcaption>
+      </figure>
+    </section>
+
+    <section id="claims">
+      <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-alert" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>Подати рекламацію</h2>
+      <h3>Із картки замовлення</h3>
+      <ol class="screenshots claim-steps guide-steps-single">
+        <li class="claim-open-step">
+          <p><strong>Відкрийте форму.</strong> У рядку потрібного замовлення натисніть <strong>«Рекламація»</strong> під кнопкою <strong>«Сплатити»</strong>.</p>
+          <figure class="annotated-screenshot">
+            <img src="images/claim-order-button.png" alt="Кнопка «Рекламація» під кнопкою «Сплатити»" width="526" height="113" loading="lazy">
+            <span class="screenshot-outline file-location claim-row-action" aria-hidden="true"></span>
+          </figure>
+        </li>
+        <li>
+          <p><strong>Заповніть форму.</strong> Перевірте підставлений номер замовлення й адресу доставки. Позначте потрібні серії, вкажіть дату рекламації та виберіть причину й варіант вирішення.</p>
+          <figure class="annotated-screenshot">
+            <img src="images/claim-order-form.png" alt="Верхня частина форми рекламації: номер, серії, адреса, дата, причина та варіант вирішення" width="732" height="695" loading="lazy">
+            <span class="screenshot-outline file-location claim-order-fields" aria-hidden="true"></span>
+          </figure>
+        </li>
+        <li class="claim-submit-step">
+          <p><strong>Подайте рекламацію.</strong> Прокрутіть форму вниз. За потреби додайте опис, фото або відео. Натисніть <strong>«Додати рекламацію»</strong> й дочекайтеся сповіщення про створення.</p>
+          <figure class="annotated-screenshot">
+            <img src="images/claim-order-form-submit.png" alt="Нижня частина форми: опис, додавання фото й відео та кнопка «Додати рекламацію»" width="732" height="695" loading="lazy">
+            <span class="screenshot-outline file-location claim-full-submit-action" aria-hidden="true"></span>
+          </figure>
+        </li>
+      </ol>
+      <h3>Із розділу «Рекламації»</h3>
+      <p>У верхньому меню відкрийте <strong>«Сервіс» → «Рекламації»</strong>. Натисніть зелену кнопку <strong>«Нова рекламація»</strong> під кнопкою <strong>«Правила прийому рекламацій»</strong>.</p>
+      <figure>
+        <div class="annotated-screenshot">
+          <img src="images/claim-service-overview.png" alt="Сторінка рекламацій із виділеною кнопкою «Нова рекламація» ліворуч" width="1300" height="367" loading="lazy">
+          <span class="screenshot-outline file-location claim-service-action" aria-hidden="true"></span>
+        </div>
+        <figcaption>Кнопка «Нова рекламація» розташована ліворуч, під правилами прийому.</figcaption>
+      </figure>
+      <p>У формі вкажіть номер замовлення, заповніть решту полів і натисніть <strong>«Додати рекламацію»</strong>.</p>
+      <h3>Правила прийому рекламацій</h3>
+      <p>Перед поданням відкрийте <strong>«Сервіс» → «Рекламації»</strong> і натисніть <strong>«Правила прийому рекламацій»</strong> над зеленою кнопкою створення. Відкриється PDF із правилами.</p>
+      <h3>Перевірити рекламацію після подання</h3>
+      <ol>
+        <li>Поверніться до <strong>«Сервіс» → «Рекламації»</strong>. Виберіть період, що охоплює дату подання, і натисніть <strong>«Пошук»</strong>.</li>
+        <li>Введіть номер рекламації або замовлення в поле пошуку. Якщо запису не видно, перевірте період і виберіть <strong>«Всі рекламації»</strong>.</li>
+        <li>У рядку заявки перевірте поточний статус. <strong>«В роботі»</strong> означає, що рекламацію вже опрацьовують. Ім’я відповідального менеджера в картці показує, кому її призначено.</li>
+      </ol>
+      <h3>Видалити рекламацію</h3>
+      <ul>
+        <li>Поки відповідального менеджера ще не призначено, натисніть значок кошика біля рекламації та підтвердьте видалення. Після призначення менеджера кнопка видалення стає неактивною.</li>
+      </ul>
+    </section>
+
+    <section id="portal-resources">
+      <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ticket" aria-hidden="true" focusable="false"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path></svg>Акції, матеріали й відео</h2>
+      <dl>
+        <dt><strong>Акції WDS</strong></dt>
+        <dd>Тут зібрані промокоди WDS, які діятимуть узимку.</dd>
+        <dt><strong>Технічні матеріали</strong></dt>
+        <dd>Тут можна переглянути й завантажити сертифікати, каталоги та інші технічні документи.</dd>
+        <dt><strong>Відео</strong></dt>
+        <dd>У цій вкладці зібрані наші відео з TikTok та YouTube.</dd>
+      </dl>
+    </section>
+
+    <section id="change-password">
+      <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ticket" aria-hidden="true" focusable="false"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path></svg>Зміна пароля</h2>
+      <ol>
+        <li>Натисніть на своє ім’я у верхньому правому куті порталу й виберіть <strong>«Змінити пароль»</strong>.</li>
+        <li>Введіть поточний пароль, новий пароль і повторіть новий пароль для підтвердження.</li>
+        <li>Натисніть <strong>«Змінити пароль»</strong>.</li>
+      </ol>
+      <figure><img src="images/change-password-profile.png" alt="Меню профілю та форма зміни пароля" width="1914" height="831" loading="lazy"></figure>
+      <h3>Змінити мову порталу</h3>
+      <p>У правій частині шапки натисніть кнопку з позначенням поточної мови, наприклад <strong>«UA»</strong>, і виберіть потрібну мову зі списку.</p>
+      <h3>Увімкнути світлу тему</h3>
+      <p>У шапці поруч із вибором мови натисніть <strong>значок сонця</strong>, щоб увімкнути світлу тему. <strong>Значок місяця</strong> повертає темну тему.</p>
+    </section>
+
+    <section id="iphone-home-screen">
+      <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-smartphone" aria-hidden="true" focusable="false" style="vertical-align:-0.12em"><rect width="14" height="20" x="5" y="2" rx="2" ry="2"></rect><path d="M12 18h.01"></path></svg>Додати портал на початковий екран iPhone</h2>
+      <ol class="screenshots guide-steps-single">
+        <li>
+          <p><strong>Відкрийте портал у Safari.</strong> Перейдіть на <a href="https://portal.vstg.com.ua/">portal.vstg.com.ua</a> й натисніть кнопку меню сторінки <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-menu" aria-hidden="true" focusable="false" style="vertical-align:-0.12em"><path d="M4 5h16"></path><path d="M4 12h16"></path><path d="M4 19h16"></path></svg> ліворуч від адреси.</p>
+          <figure><img src="images/ios-home-full-menu.png" alt="Кнопка меню сторінки ліворуч від адреси порталу" width="1179" height="2556" style="width: min(100%, 26rem);" loading="lazy"></figure>
+        </li>
+        <li>
+          <p><strong>Натисніть «Поширити».</strong> </p>
+          <figure><img src="images/ios-home-full-share.png" alt="Пункт «Поширити» в меню Safari" width="1179" height="2556" style="width: min(100%, 26rem);" loading="lazy"></figure>
+        </li>
+        <li>
+          <p><strong>Натисніть «Переглянути ще».</strong> Цей крок потрібен, якщо дія «На Початковий екран» ще не відображається.</p>
+          <figure><img src="images/ios-home-full-more.png" alt="Кнопка «Переглянути ще» в меню поширення" width="1179" height="2556" style="width: min(100%, 26rem);" loading="lazy"></figure>
+        </li>
+        <li>
+          <p><strong>Виберіть «На Початковий екран».</strong> </p>
+          <figure><img src="images/ios-home-full-select.png" alt="Пункт «На Початковий екран»" width="1179" height="2556" style="width: min(100%, 26rem);" loading="lazy"></figure>
+        </li>
+        <li>
+          <p><strong>Натисніть «Додати».</strong> За бажанням змініть назву ярлика. Якщо бачите перемикач «Відкрити як вебпрограму», залиште його ввімкненим.</p>
+          <figure><img src="images/ios-home-full-add.png" alt="Синя кнопка «Додати» у верхньому правому куті" width="1179" height="2556" style="width: min(100%, 26rem);" loading="lazy"></figure>
+        </li>
+        <li>
+          <p><strong>Відкрийте ViknaStyle з початкового екрана.</strong> Після додавання там з’явиться іконка порталу.</p>
+          <figure><img src="images/ios-home-final-crop.png" alt="Іконка ViknaStyle на початковому екрані iPhone" width="139" height="174" loading="lazy"></figure>
+        </li>
+      </ol>
+      <h3 id="iphone-push">Увімкнути push-сповіщення на iPhone</h3>
+      <p>Спочатку виконайте кроки вище, щоб додати портал на початковий екран.</p>
+      <ol class="screenshots guide-steps-single">
+        <li>
+          <p><strong>Відкрийте ViknaStyle з початкового екрана.</strong> Увійдіть у свій обліковий запис, якщо потрібно, і натисніть дзвіночок у правому верхньому куті.</p>
+          <figure><img src="images/ios-push-open.png" alt="Виділений дзвіночок у шапці порталу на iPhone" width="1179" height="169" style="width: min(100%, 26rem);" loading="lazy"></figure>
+        </li>
+        <li>
+          <p><strong>Увімкніть push.</strong> У панелі «Сповіщення» натисніть синю кнопку з дзвіночком.</p>
+          <figure><img src="images/ios-push-enable.png" alt="Виділена синя кнопка ввімкнення push-сповіщень" width="1179" height="314" style="width: min(100%, 26rem);" loading="lazy"></figure>
+        </li>
+        <li><p><strong>Дозвольте сповіщення.</strong> Коли iPhone покаже системний запит, натисніть «Дозволити».</p></li>
+      </ol>
+    </section>
+
+    <section id="help">
+      <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-question-mark" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg>Що робити, якщо виникла проблема</h2>
+      <p>Допомога з порталом — <a href="tel:+380988350025">098 835 00 25</a>.</p>
+      <dl>
+        <dt><strong>Портал попереджає про повторний ZKZ</strong></dt>
+        <dd>Портал шукає заявки з файлом ZKZ з такою самою назвою й розміром за останні 7 днів. Якщо з’явиться попередження, перевірте знайдені заявки. Підтверджуйте повторне створення лише тоді, коли справді потрібна ще одна заявка.</dd>
+        <dt><strong>У списку немає потрібної адреси складу</strong></dt>
+        <dd>Зверніться до менеджера, щоб уточнити або додати адресу доставки.</dd>
+        <dt><strong>PDF не видно у файлах</strong></dt>
+        <dd>Перевірте, чи відкрили <strong>«Файли»</strong> у рядку конкретного замовлення. Якщо PDF там немає, уточніть у менеджера, чи документ уже готовий.</dd>
+        <dt><strong>Доступного авансу не вистачає</strong></dt>
+        <dd>Перевірте залишок вибраного авансового договору. Можна сплатити доступну частину або перейти за посиланням у формі, щоб створити рахунок на поповнення авансу.</dd>
+        <dt><strong>Не знаходжу замовлення</strong></dt>
+        <dd>Перевірте номер і період, скиньте фільтр статусу. Якщо дата невідома, скористайтеся <a href="#order-tools">пошуком за всіма датами</a>.</dd>
+        <dt><strong>Немає покупця у формі рахунка</strong></dt>
+        <dd>Уточніть у менеджера, чи додано покупця до списку вашого дилера. <a href="#bill-new-buyer">Що повідомити менеджеру</a>.</dd>
+        <dt><strong>Після оплати залишок не змінився</strong></dt>
+        <dd>Зачекайте 5 хвилин перед наступною оплатою. У «Русі коштів» перевірте <strong>«Рознесення коштів»</strong> за номером замовлення.</dd>
+      </dl>
+    </section>
+    <section id="guide-feedback">
+      <h2>Опитування та побажання</h2>
+      <form id="guide-feedback-form">
+        <fieldset class="guide-rating">
+          <legend>Наскільки корисною була інструкція?</legend>
+          <div class="guide-stars">
+            <label><input type="radio" name="rating" value="1" aria-label="1 з 5" required><span aria-hidden="true">★</span></label>
+            <label><input type="radio" name="rating" value="2" aria-label="2 з 5"><span aria-hidden="true">★</span></label>
+            <label><input type="radio" name="rating" value="3" aria-label="3 з 5"><span aria-hidden="true">★</span></label>
+            <label><input type="radio" name="rating" value="4" aria-label="4 з 5"><span aria-hidden="true">★</span></label>
+            <label><input type="radio" name="rating" value="5" aria-label="5 з 5"><span aria-hidden="true">★</span></label>
+          </div>
+        </fieldset>
+        <p><label for="guide-comment">Що варто додати або покращити? (необов’язково)</label><br>
+          <textarea id="guide-comment" name="comment" rows="4" maxlength="1500"></textarea>
+        </p>
+        <p>
+          <label for="guide-feedback-photo">Прикріпити фото або скріншот (необов’язково)</label><br>
+          <input id="guide-feedback-photo" name="photo" type="file" accept="image/jpeg,image/png" aria-describedby="guide-feedback-photo-hint"><br>
+          <small id="guide-feedback-photo-hint">Одне зображення JPG або PNG, до 5 МБ.</small>
+        </p>
+        <div id="guide-feedback-preview" hidden>
+          <img width="120" alt="Попередній перегляд вкладення">
+          <button type="button">Прибрати фото</button>
+        </div>
+        <button type="submit">Надіслати відгук</button>
+        <p role="status" aria-live="polite"></p>
+      </form>
+    </section>
+      </div>
+    </div>
+  </main>
+  <a class="back-to-top" href="#guide-top" aria-label="Повернутися до змісту" title="Повернутися до змісту">↑</a>
+</body>
+</html>

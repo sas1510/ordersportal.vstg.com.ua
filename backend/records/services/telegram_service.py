@@ -32,8 +32,10 @@ def send_telegram_message(
     text: str,
     reply_markup=None,
     reply_to_message_id=None,
+    *,
+    bot_token=None,
 ):
-    url = f"https://api.telegram.org/bot{get_bot_token()}/sendMessage"
+    url = f"https://api.telegram.org/bot{bot_token or get_bot_token()}/sendMessage"
     payload = {
         "chat_id": telegram_chat_id,
         "text": text,

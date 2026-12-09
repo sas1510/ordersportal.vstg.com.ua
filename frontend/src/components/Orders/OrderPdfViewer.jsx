@@ -8,9 +8,35 @@ export default function OrderPdfViewer({ url, blob, title = 'PDF' }) {
   const mobileDevice = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
     || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
   if (!mobileDevice && navigator.pdfViewerEnabled !== false) {
-    return <iframe src={url} title={title} className="file-preview-frame" />;
+    return <EmbeddedPdf key={url} url={url} title={title} />;
   }
   return <ScrollablePdf blob={blob} />;
+}
+
+function PdfLoading() {
+  return (
+    <div className="file-preview-state" role="status">
+      <svg aria-hidden="true" className="spinner-animation" width="32" height="32" viewBox="0 0 32 32" fill="none">
+        <circle cx="16" cy="16" r="13" stroke="#B4D947" strokeOpacity="0.3" strokeWidth="3" />
+        <path d="M16 3a13 13 0 0 1 13 13" stroke="#B4D947" strokeWidth="3" strokeLinecap="round" />
+      </svg>
+      <span>Завантажуємо PDF…</span>
+    </div>
+  );
+}
+
+function EmbeddedPdf({ url, title }) {
+  const [loading, setLoading] = useState(true);
+  return (
+    <div style={{ position: "relative", width: "100%", height: "100%" }} aria-busy={loading}>
+      <iframe src={url} title={title} className="file-preview-frame" onLoad={() => setLoading(false)} />
+      {loading && (
+        <div style={{ position: "absolute", inset: 0, display: "grid", placeItems: "center", pointerEvents: "none" }}>
+          <PdfLoading />
+        </div>
+      )}
+    </div>
+  );
 }
 
 function ScrollablePdf({ blob }) {
@@ -64,7 +90,7 @@ function ScrollablePdf({ blob }) {
 
   return (
     <div style={{ width: '100%', minWidth: 0, height: '100%', overflow: 'auto' }}>
-      {!progress && !failed && <p role="status">Завантажуємо PDF…</p>}
+      {!progress && !failed && <PdfLoading />}
       <div ref={pages} />
       {progress && progress.rendered < progress.total && !failed && (
         <p role="status">Завантажено сторінок {progress.rendered} із {progress.total}…</p>

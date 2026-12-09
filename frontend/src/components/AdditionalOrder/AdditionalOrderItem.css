@@ -119,3 +119,9 @@ body.dark-theme .additional-order-item img[src$="MoneyCalcIcon.png"] {
   justify-content: center;
   text-align: center;
 }
+
+.additional-order-main-number { min-width: 120px; }
+
+@media (max-width: 1660px) {
+  .additional-order-main-number { min-width: 142px; }
+}

@@ -21,6 +21,7 @@ from backend.utils.logging_setup import logger
 from backend.permissions import IsAdminJWT
 from users.models import CustomUser
 from .models import TelegramBotApiKey, TelegramPortalLink
+from .order_confirmation import check_order_confirmation
 from .views import (
     get_orders_by_period_and_contractor, _notify_order_confirmation_participants,
     execute_stored_procedure, execute_additional_orders_procedure, _download_order_file_content,
@@ -1003,6 +1004,10 @@ def telegram_bot_confirm_order(request):
     if any(value in current_status for value in ("\u0435\u0441\u043a\u0456\u0437 \u043f\u0456\u0434\u0442\u0432\u0435\u0440\u0434\u0436", "\u0440\u0438\u0441\u0443\u043d\u043e\u043a - \u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043d", "\u043f\u0456\u0434\u0442\u0432\u0435\u0440\u0434\u0436\u0435\u043d\u043e", "\u043f\u043e\u0434\u0442\u0432\u0435\u0440\u0436\u0434\u0435\u043d\u043e")):
         return Response({"success": False, "error": "\u0426\u0435 \u0437\u0430\u043c\u043e\u0432\u043b\u0435\u043d\u043d\u044f \u0432\u0436\u0435 \u043f\u0456\u0434\u0442\u0432\u0435\u0440\u0434\u0436\u0435\u043d\u0435."}, status=status.HTTP_409_CONFLICT)
     is_sketch = order_number.upper().startswith("34-")
+    confirmation_error = check_order_confirmation(order_id)
+    if confirmation_error is not None:
+        return confirmation_error
+
     try:
         result = send_to_1c("SetOrderStatus", {"order_id": order_id, "status_code": "000000017" if is_sketch else "000000004"})
     except Exception:

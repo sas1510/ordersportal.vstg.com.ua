@@ -1,3 +1,4 @@
+from .invoice_errors import missing_main_contract_error
 from .cashflow_display import is_main_contract, show_cashflow_row, get_cashflow_contract_types, classify_cashflow_row
 # from django.shortcuts import render
 
@@ -1383,10 +1384,10 @@ def create_invoice_v2(request):
                 },
             )
             return Response(
-                result if isinstance(result, dict) else {
+                missing_main_contract_error(result) or (result if isinstance(result, dict) else {
                     "success": False,
                     "error": "1C returned an invalid response",
-                },
+                }),
                 status=status.HTTP_400_BAD_REQUEST,
             )
         logger.info(
@@ -1419,6 +1420,10 @@ def create_invoice_v2(request):
         )
         return Response({"status": "ok", "data": result, "payload": payload_1c}, status=status.HTTP_201_CREATED)
     except Exception as exc:
+        public_error = missing_main_contract_error(getattr(exc, "detail", None))
+        if public_error:
+            logger.warning("Invoice creation rejected: missing main contract")
+            return Response(public_error, status=status.HTTP_400_BAD_REQUEST)
         logger.exception("New invoice creation error")
         return Response({"error": "1C Connection Error", "details": str(exc)}, status=status.HTTP_502_BAD_GATEWAY)
 

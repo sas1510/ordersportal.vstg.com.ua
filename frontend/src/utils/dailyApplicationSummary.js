@@ -20,11 +20,13 @@ export function dailyApplicationSummary(rows) {
   });
   const state = app => String(app.stateGuid || "").toUpperCase();
   const isNew = app => state(app) === NEW_APPLICATION_STATE && !app.orders?.length;
+  const isMeasurement = app => ["замірник", "замерщик"].includes(String(app.state || "").trim().toLowerCase());
   const groups = [
     summarize("new", "Необроблені", applications.filter(isNew)),
     summarize("processing", "В обробці", applications.filter(app => state(app) === PROCESSING_APPLICATION_STATE)),
-    summarize("other", "Інші статуси", applications.filter(app => !isNew(app) && state(app) !== PROCESSING_APPLICATION_STATE)),
+    summarize("other", "Інші статуси", applications.filter(app => !isNew(app) && !isMeasurement(app) && state(app) !== PROCESSING_APPLICATION_STATE)),
   ];
+  groups.push(summarize("measurement", "Замірник", applications.filter(isMeasurement)));
   const orderMap = new Map();
   for (const app of applications) for (const order of app.orders || []) {
     if (!order.guid) continue;

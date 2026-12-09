@@ -1525,7 +1525,11 @@ const handleSubmit = async () => {
       if (process.env.NODE_ENV === 'development') {
         console.error("Error creating bill:", error);
       }
-      addNotification(t("create_bill.notifications.submit_error"), "error");
+      const invoiceError = error.response?.data;
+      const message = invoiceError?.code === "main_contract_not_found" && typeof invoiceError.error === "string"
+        ? invoiceError.error
+        : t("create_bill.notifications.submit_error");
+      addNotification(message, "error");
     } finally {
       setLoading(false);
     }

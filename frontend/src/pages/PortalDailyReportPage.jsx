@@ -8,7 +8,7 @@ import { useDealerContext } from '../hooks/useDealerContext';
 import './DealerReconciliationPage.css';
 import './PortalDailyReportPage.css';
 
-const zone = 'Europe/Kyiv';
+const zone = 'Europe/Kiev';
 const dayFormat = new Intl.DateTimeFormat('sv-SE', { timeZone: zone });
 const timeFormat = new Intl.DateTimeFormat('uk-UA', { timeZone: zone, dateStyle: 'long', timeStyle: 'medium' });
 const clockFormat = new Intl.DateTimeFormat("uk-UA", { timeZone: zone, hour: "2-digit", minute: "2-digit", second: "2-digit", hourCycle: "h23" });
@@ -157,6 +157,8 @@ export default function PortalDailyReportPage() {
               ['Кількість заявок, поданих дилерами', submissions.total.applications, () => true, 'applications'],
               ['Кількість конструкцій у заявках', totals.applicationConstructions, app => app.constructions > 0, 'appConstructions'],
               ['К-сть неоформлених заявок', newApplications.applications, app => newApplications.guids.has(app.guid), 'unformed'],
+              ['Кількість заявок зі статусом «Замірник»', submissions.groups.find(group => group.key === "measurement").applications,
+                app => submissions.groups.find(group => group.key === "measurement").guids.has(app.guid), 'measurement'],
               ['Кількість заявок в обробці', processingApplications.applications, app => processingApplications.guids.has(app.guid), 'processing'],
               [averageOrderLabel, averageOrderTime === null ? '—' : averageOrderTime + ' хв', () => true, 'average'],
               ['Кількість оформлених замовлень', formedOrders.length, () => true, 'orders'],
@@ -164,7 +166,7 @@ export default function PortalDailyReportPage() {
               ['Кількість підтверджених замовлень', totals.confirmedLinkedOrders, () => true, 'confirmedOrders'],
               ['Кількість конструкцій у підтверджених замовленнях', totals.confirmedLinkedConstructions, () => true, 'confirmedConstructions'],
             ].map(([label, value, filter = () => true, metricKey]) => (
-              <div key={label} className={label === averageOrderLabel || label === overnightLabel || label === "Кількість дилерів, які подали заявки" ? undefined : "daily-screen-metric"}>
+              <div key={label} className={metricKey === "measurement" || label === averageOrderLabel || label === overnightLabel || label === "Кількість дилерів, які подали заявки" ? undefined : "daily-screen-metric"}>
                 <dt>{label}</dt><dd><button type="button" className="daily-metric" aria-expanded={detail?.label === label} aria-controls={detail?.label === label ? 'daily-metric-details' : undefined} onClick={() => setDetail(current => current?.label === label ? null : { label, filter, metricKey })} aria-label={label + " · " + value}>{value}</button></dd>
               </div>
             ))}

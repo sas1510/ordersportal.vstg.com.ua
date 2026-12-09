@@ -1,0 +1,529 @@
+<!doctype html>
+<html lang="uk">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Портал замовлень — інструкція для менеджерів</title>
+  <link rel="stylesheet" href="guide.css?v=guide-layout-26">
+  <script src="manager-guide.js" type="module"></script>
+</head>
+<body>
+  <main>
+    <header id="guide-top">
+      <div class="guide-top-actions">
+        <a href="/admin-order">← До замовлень</a>
+        <button id="guide-theme" type="button" aria-label="Увімкнути темну тему" title="Увімкнути темну тему"><span aria-hidden="true">☾</span></button>
+      </div>
+      <h1>Інструкція для менеджерів</h1>
+      <p>Як відкрити кабінет дилера, створити для нього прорахунок, працювати зі звітами та перевіряти заявки й оплату.</p>
+      <p><a href="index.html">Інструкція для дилерів</a></p>
+
+
+    </header>
+
+    <div class="guide-layout">
+      <details class="guide-toc" open>
+        <summary>Зміст</summary>
+      <div class="guide-controls" hidden>
+        <label for="guide-search">Пошук в інструкції</label>
+        <input id="guide-search" type="search" placeholder="Наприклад, рекламація">
+        <p id="guide-search-status" role="status"></p>
+        <ul id="guide-search-results" hidden></ul>
+      </div>
+        <nav aria-label="Зміст інструкції">
+          <div class="guide-topic"><h3>Доступи й кабінет дилера</h3>
+            <ul>
+              <li><a href="#register-portal-user"><span>Зареєструвати дилера або менеджера</span></a></li>
+              <li><a href="#manage-portal-user"><span>Користувач після реєстрації</span></a></li>
+              <li><a href="#dealer-login"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ticket" aria-hidden="true" focusable="false"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path></svg><span>Відкрити кабінет від імені дилера</span></a></li>
+              <li><a href="#manager-dealer-addresses"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pin" aria-hidden="true" focusable="false"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg><span>Завантажити всі адреси контрагента</span></a></li>
+            </ul>
+          </div>
+          <div class="guide-topic"><h3>Замовлення й 1С</h3>
+            <ul>
+              <li><a href="#create-for-dealer"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-plus" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M8 12h8"></path><path d="M12 8v8"></path></svg><span>Створити прорахунок для дилера</span></a></li>
+              <li><a href="#portal-1c"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-folder-open" aria-hidden="true" focusable="false"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"></path></svg><span>Заявки й файли в 1С</span></a></li>
+              <li><a href="#order-status-dates"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true" focusable="false"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg><span>Статуси й дати замовлення з 1С</span></a></li>
+            </ul>
+          </div>
+          <div class="guide-topic"><h3>Рекламації, дозамовлення й доставка</h3>
+            <ul>
+              <li><a href="#manager-claims"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-alert" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg><span>Перевірити рекламацію</span></a></li>
+              <li><a href="#manager-service"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-plus" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M8 12h8"></path><path d="M12 8v8"></path></svg><span>Дозамовлення й доставки</span></a></li>
+            </ul>
+          </div>
+          <div class="guide-topic"><h3>Рахунки й оплата</h3>
+            <ul>
+              <li><a href="#manager-finance"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-credit-card" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg><span>Звірити рахунок і оплату</span></a></li>
+              <li><a href="#manager-bill-buyer"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-credit-card" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg><span>Додати покупця для рахунка</span></a></li>
+            </ul>
+          </div>
+          <div class="guide-topic"><h3>Дашборд і звіти</h3>
+            <ul>
+              <li><a href="#manager-dashboard"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v18h18M8 16v-3m5 3V8m5 8v-5"></path></svg><span>Основні показники дашборду</span></a></li>
+              <li><a href="#orders-report"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true" focusable="false"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg><span>Звіти за замовленнями</span></a></li>
+            </ul>
+          </div>
+          <div class="guide-topic"><h3>Сповіщення</h3>
+            <ul>
+              <li><a href="#manager-telegram"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-message-square" aria-hidden="true" focusable="false"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"></path></svg><span>Підключити сповіщення в Telegram</span></a></li>
+            </ul>
+          </div>
+          <div class="guide-topic"><h3>Помилки й діагностика</h3>
+            <ul>
+              <li><a href="#manager-help"><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-question-mark" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg><span>Типові помилки</span></a></li>
+              <li><a href="#dealer-visibility"><span>У мене видно, у дилера — ні</span></a></li>
+              <li><a href="#manager-sync-check"><span>У 1С є, на порталі немає</span></a></li>
+            </ul>
+          </div>
+          <div class="guide-topic"><h3>Для дилера</h3>
+            <ul>
+              <li><a href="#dealer-instruction"><span>Інструкція для дилера</span></a></li>
+            </ul>
+          </div>
+        </nav>
+      </details>
+      <div class="guide-content">
+        <section id="register-portal-user">
+          <h2>Зареєструвати дилера або менеджера</h2>
+          <h3>Дилер через 1С</h3>
+          <ol>
+            <li>У 1С відкрийте <strong>«Справочники» → «Контрагенты»</strong>. Знайдіть картку дилера й звірте назву або код контрагента та відповідального менеджера.</li>
+            <li>У картці натисніть <strong>«Згенерувати код-запрошення»</strong>. У формі заповніть <strong>Username</strong> (логін), <strong>Email</strong> і <strong>Phone number</strong> (телефон). Звірте <strong>Full name</strong> (ім’я або назву контрагента), роль <strong>Customer</strong> і <strong>Expire date</strong> (дату завершення доступу).</li>
+            <li>Натисніть <strong>«Відправити»</strong>. Скопіюйте посилання з поля <strong>Invite link</strong> і передайте його дилеру.</li>
+            <li>Дилер відкриває посилання, перевіряє дані й задає пароль. Ви також можете самі відкрити посилання, перевірити дані й установити початковий пароль для дилера. Після реєстрації дилер входить на портал зі своїм логіном і паролем.</li>
+            <li>У <strong>«Налаштування» → «Користувачі»</strong> знайдіть обліковий запис за логіном. Перевірте активність і, за потреби, у формі <strong>«Редагувати»</strong> звірте прапорці <strong>«Доступ до фінансів»</strong> і <strong>«Завантажувати всі адреси контрагента»</strong>.</li>
+          </ol>
+          <figure>
+            <img src="images/manager-1c-dealer-invite.png" width="1916" height="716" alt="Картка контрагента в 1С із виділеною командою генерації запрошення та відкритою формою" loading="lazy">
+            <figcaption>Команда відкриває форму запрошення. Термін доступу в полі «Expire date» і 24 години дії посилання — окремі строки.</figcaption>
+          </figure>
+          <h3>Менеджер через портал</h3>
+          <ol>
+            <li>Відкрийте <strong>«Налаштування» → «Користувачі»</strong> і натисніть <strong>«Створити користувача»</strong> угорі праворуч.
+              <figure>
+                <img src="images/manager-register-users.png" width="1920" height="557" alt="Сторінка «Усі користувачі» з виділеною кнопкою «Створити користувача»" loading="lazy">
+              </figure>
+            </li>
+            <li>У полі <strong>«Пошук у базі 1С (код або ПІБ)»</strong> знайдіть і виберіть обліковий запис працівника. Вкажіть логін, повне ім’я та контактні дані.</li>
+            <li>Виберіть роль <strong>«Менеджер»</strong> або <strong>«Регіональний менеджер»</strong>. Якщо працівник належить до філії, укажіть її. Звірте поле <strong>«Термін дії до»</strong>.</li>
+            <li>Натисніть <strong>«Створити акаунт»</strong> і передайте працівнику посилання для реєстрації. Після того, як він задасть пароль, попросіть його увійти й перевірити доступ до своїх дилерів.</li>
+          </ol>
+          <figure>
+            <img src="images/manager-register-form.png" width="595" height="784" alt="Форма створення користувача з пошуком у 1С, персональними даними й полем «Роль доступу»" loading="lazy">
+            <figcaption>У полі «Роль доступу» виберіть «Менеджер» або «Регіональний менеджер». На скріншоті показано початкове значення «Адміністратор».</figcaption>
+          </figure>
+          <p>Посилання одноразове й діє <strong>24 години</strong> від створення. Якщо портал показує, що запрошення ще діє, скористайтеся кнопкою <strong>«Скопіювати діюче посилання»</strong>. Якщо обліковий запис уже активний, знайдіть його в списку користувачів. Для сповіщень менеджера скористайтеся <a href="#manager-telegram">інструкцією з підключення Telegram</a>.</p>
+        </section>
+        <section id="manage-portal-user">
+          <h2>Користувач після реєстрації</h2>
+          <p>У <strong>«Налаштування» → «Користувачі»</strong> знайдіть обліковий запис за логіном. Доступні дії залежать від вашої ролі.</p>
+          <ul>
+            <li><strong>Продовжити доступ.</strong> Натисніть <strong>«Редагувати»</strong>, змініть <strong>«Дату закінчення доступу»</strong> і збережіть. Якщо доступ має бути чинним одразу, перевірте прапорець <strong>«Активний»</strong>.</li>
+            <li><strong>Відновити вхід.</strong> Якщо користувач забув пароль, у його рядку натисніть <strong>«Змінити пароль»</strong>. Передайте новий пароль користувачу приватним каналом і попросіть перевірити вхід.</li>
+            <li><strong>Змінити роль або філію.</strong> Відкрийте <strong>«Редагувати»</strong>, змініть потрібне поле, якщо воно доступне, і натисніть <strong>«Зберегти»</strong>. Попросіть користувача ввійти знову й перевірити, чи доступні потрібні розділи та дилери.</li>
+            <li><strong>Закрити доступ.</strong> Натисніть <strong>«Деактивувати»</strong> у рядку користувача. Після цього перевірте, що запис позначено як деактивований.</li>
+          </ul>
+          <p>Якщо новий дилер не може ввійти, менеджер звіряє з ним логін і просить точний текст помилки. Адміністратор перевіряє, чи завершено реєстрацію, чи активний запис, чи діє доступ і чи відповідає обліковий запис потрібному контрагенту в 1С.</p>
+        </section>
+        <section id="dealer-login">
+          <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-ticket" aria-hidden="true" focusable="false"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z"></path><path d="M13 5v2"></path><path d="M13 17v2"></path><path d="M13 11v2"></path></svg>Відкрити кабінет від імені дилера</h2>
+          <p><strong>Доступні ролі.</strong> Адміністратор, регіональний менеджер, керівник філіалу та директор філіалів.</p>
+          <ol>
+            <li>Натисніть <a href="/dealer-login">«Увійти як дилер»</a>. Регіональний менеджер знайде цей пункт у шапці порталу. Адміністратор, керівник філіалу та директор філіалів відкривають його через меню «Налаштування».</li>
+            <li>У полі <strong>«Обліковий запис дилера»</strong> виберіть потрібний запис і натисніть <strong>«Увійти як дилер»</strong>.</li>
+            <li>Кабінет відкриється на вкладці <strong>«Замовлення»</strong> в окремій вкладці браузера. Звірте ім’я дилера у шапці. Для повернення до робочого кабінету перейдіть на початкову вкладку.</li>
+          </ol>
+          <p>Якщо браузер заблокував нову вкладку, дозвольте її відкриття для порталу й повторіть вхід.</p>
+          <p><strong>Строк дії.</strong> Кабінет дилера доступний до <strong>1 години з моменту входу</strong>. Після 30 хвилин без активності сеанс може завершитися раніше. Щоб продовжити роботу після завершення сеансу, знову натисніть «Увійти як дилер» у кабінеті менеджера.</p>
+          <figure>
+            <img src="images/manager-dealer-login.png" width="1918" height="669" alt="Сторінка «Увійти як дилер» з полем вибору облікового запису і кнопкою входу" loading="lazy">
+            <figcaption>Виберіть обліковий запис і натисніть «Увійти як дилер».</figcaption>
+          </figure>
+        </section>
+        <section id="manager-dealer-addresses">
+          <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-map-pin" aria-hidden="true" focusable="false"><path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"></path><circle cx="12" cy="10" r="3"></circle></svg>Завантажити всі адреси контрагента для дилера</h2>
+          <ol>
+            <li>Якщо дилеру потрібен список усіх адрес із координатами, зверніться до адміністратора й вкажіть логін дилера.</li>
+            <li>Адміністратор відкриває <strong>«Налаштування» → «Користувачі»</strong>, знаходить потрібного дилера й натискає <strong>«Редагувати»</strong>.</li>
+            <li>У формі ставить прапорець <strong>«Завантажувати всі адреси контрагента»</strong> і натискає <strong>«Зберегти»</strong>. Після цього попросіть дилера знову відкрити список адрес доставки й перевірити потрібну адресу.</li>
+          </ol>
+          <p><strong>Звідки беруться адреси.</strong> Портал підтягує адреси доставки з картки клієнта в 1С. У список потрапляють лише адреси із заповненими координатами. Якщо потрібної адреси немає, перевірте її координати в картці клієнта.</p>
+          <figure>
+            <img src="images/manager-users-menu.png" width="1905" height="738" alt="Меню «Налашт.» із виділеним пунктом «Користувачі» та кнопками «Редагувати» у списку" loading="lazy">
+            <figcaption>У меню «Налашт.» виберіть «Користувачі». Кнопка «Редагувати» розташована праворуч у рядку потрібного дилера.</figcaption>
+          </figure>
+          <figure>
+            <div class="annotated-screenshot">
+              <img src="images/manager-dealer-address-setting.png" width="737" height="667" alt="Форма редагування користувача з виділеним прапорцем «Завантажувати всі адреси контрагента»" loading="lazy">
+              <span class="screenshot-outline file-location" style="left: 2.6%; top: 73.8%; width: 40%; height: 9%;" aria-hidden="true"></span>
+            </div>
+            <figcaption>Прапорець розташований унизу ліворуч, під полем «Активний».</figcaption>
+          </figure>
+        </section>
+        <section id="create-for-dealer">
+          <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-plus" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M8 12h8"></path><path d="M12 8v8"></path></svg>Створити прорахунок для дилера</h2>
+          <ol>
+            <li>У кабінеті менеджера відкрийте <a href="/admin-order">«Замовлення»</a> й натисніть <strong>«Новий прорахунок»</strong>.</li>
+            <li>У полі <strong>«Дилер»</strong> виберіть, від імені якого дилера створюєте прорахунок. Звірте його ім’я або назву, а потім виберіть спосіб отримання й адресу доставки.</li>
+            <li>Прикріпіть файл ZKZ, вкажіть кількість конструкцій і за потреби додайте номер замовлення, фото чи коментар. Натисніть <strong>«Зберегти»</strong>.</li>
+            <li>Після збереження прорахунок з’явиться на вкладці <strong>«Замовлення»</strong> у кабінеті вибраного дилера. Коли оператор оформить виробничі замовлення, дилер побачить їх у цьому прорахунку. У своєму кабінеті виберіть потрібного дилера або <strong>«Всі дилери»</strong> у фільтрі замовлень і знайдіть заявку за номером. <a href="index.html#create">Поля форми та скріншоти</a>.</li>
+          </ol>
+          <figure>
+            <div class="annotated-screenshot">
+              <img src="images/manager-create-for-dealer.png" width="624" height="707" alt="Форма нового прорахунку для менеджера з виділеним полем «Дилер»" loading="lazy">
+              <span class="screenshot-outline file-location" style="left: 7.3%; top: 31.5%; width: 84.5%; height: 7%;" aria-hidden="true"></span>
+            </div>
+            <figcaption>Поле «Дилер» визначає, у чиєму кабінеті з’явиться прорахунок після збереження.</figcaption>
+          </figure>
+        </section>
+        <section id="portal-1c">
+          <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-folder-open" aria-hidden="true" focusable="false"><path d="m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2"></path></svg>Як пов’язані портал і 1С</h2>
+          <h3>Від прорахунку до виробничого замовлення</h3>
+          <ol>
+            <li>Після створення прорахунку на порталі в 1С з’являється документ <strong>«Заявка на прорахунок»</strong>.</li>
+            <li>Оператор опрацьовує заявку й додає до її табличної частини виробничі замовлення з номерами серій <strong>01-…</strong> або <strong>45-…</strong>. В одній заявці може бути кілька таких замовлень.</li>
+            <li>На порталі під прорахунком дилер бачить окремі рядки цих замовлень. У кожного рядка є свої <strong>«Файли»</strong>.</li>
+          </ol>
+          <figure>
+            <img src="images/manager-linked-order-1c.png" width="1919" height="871" alt="Заявка 000114969 у 1С із замовленням 01-370567" loading="lazy">
+            <figcaption>У 1С відкрито заявку № 000114969. У таблиці «Заказ покупателя» вибрано рядок замовлення № 01-370567. Червоний хрестик над таблицею видаляє вибраний рядок із заявки.</figcaption>
+          </figure>
+          <figure>
+            <img src="images/manager-linked-order-portal.png" width="1559" height="420" alt="Прорахунок 000114969 на порталі з рядком замовлення 01-370567" loading="lazy">
+            <figcaption>На порталі розгорнуто той самий прорахунок № 000114969. Нижче видно замовлення № 01-370567, його статус, етапи та кнопку «Файли».</figcaption>
+          </figure>
+          <figure>
+            <img src="images/manager-linked-order-files-chat.png" width="1914" height="952" alt="Кнопки «Файлы просчета» та «Відкрити чат» у заявці 1С" loading="lazy">
+            <figcaption>«Файлы просчета» відкриває вкладення заявки, зокрема початковий файл ZKZ. «Відкрити чат» відкриває чат цієї заявки праворуч. Для заміни PDF відкрийте файли конкретного виробничого замовлення за кроками нижче.</figcaption>
+          </figure>
+          <h3>Файли прорахунку та чат із дилером</h3>
+          <ul>
+            <li><strong>Файли прорахунку.</strong> У 1С відкрийте заявку й натисніть <strong>«Файлы просчета»</strong>. Тут можна переглянути початковий ZKZ та інші вкладення заявки. На порталі дилер відкриває їх кнопкою <strong>«Файли»</strong> у верхньому рядку прорахунку. Кнопка <strong>«Файли»</strong> у рядку виробничого замовлення відкриває вкладення саме цього замовлення.</li>
+            <li><strong>Коментар дилеру.</strong> У заявці в 1С натисніть <strong>«Відкрити чат»</strong>. У панелі <strong>«Чат замовлення»</strong> введіть повідомлення й натисніть кнопку надсилання. На порталі дилер побачить його в історії коментарів цього прорахунку. Щоб відкрити історію, дилер натискає текст коментаря у верхньому рядку прорахунку.</li>
+          </ul>
+          <h3>Замінити PDF або додати файл для дилера</h3>
+          <ol>
+            <li>У 1С відкрийте <strong>«Заявку на прорахунок»</strong> за номером із порталу. У табличній частині знайдіть виробничий номер, якого стосується файл.</li>
+            <li>Відкрийте відповідне замовлення <strong>01-…</strong> або <strong>45-…</strong> і перейдіть до його прикріплених файлів. Якщо в заявці кілька замовлень, звірте номер перед заміною.</li>
+            <li>Видаліть непотрібні вкладення та додайте правильний PDF, файл ZKZ або файл іншого формату. Дилер може переглядати всі файли, прикріплені до цього виробничого замовлення.</li>
+            <li>Перевірте результат на порталі. Розгорніть прорахунок, натисніть <strong>«Файли»</strong> у рядку того самого виробничого номера й перевірте список вкладень.</li>
+          </ol>
+          <figure>
+            <img src="images/order-files.png" width="733" height="748" alt="Вікно файлів окремого виробничого замовлення" loading="lazy">
+            <figcaption>Так дилер бачить PDF та інші вкладення у вікні «Файли замовлення».</figcaption>
+          </figure>
+          <h3>Відкріпити замовлення, щоб дилер його не бачив</h3>
+          <ol>
+            <li>У 1С відкрийте <strong>«Заявку на прорахунок»</strong>. У табличній частині знайдіть потрібний виробничий номер <strong>01-…</strong> або <strong>45-…</strong>, видаліть його рядок із заявки та збережіть зміни.</li>
+            <li>Оновіть сторінку <strong>«Замовлення»</strong> на порталі. Розгорніть прорахунок і перевірте, чи зник цей номер зі списку дилера.</li>
+            <li>Якщо номер залишився, відкрийте відповідний <strong>«Заказ покупателя»</strong> і звірте його номер із порталом. Потім відкрийте пов’язаний документ <strong>«Заказ покупателя: Курбатский»</strong>.</li>
+            <li>На вкладці <strong>«Общая»</strong> унизу знайдіть поле <strong>«Документ основание»</strong>. Якщо в ньому досі вказано ту саму <strong>«Заявку на просчет (ВМ)»</strong>, тут залишилася прив’язка. Щоб її зняти, натисніть <strong>×</strong> праворуч у цьому полі, збережіть документ і знову оновіть портал.</li>
+          </ol>
+          <figure>
+            <div class="annotated-screenshot">
+              <img src="images/manager-1c-customer-order.png" width="1918" height="864" alt="Документ «Заказ покупателя» з номером виробничого замовлення" loading="lazy">
+            </div>
+            <figcaption>Спочатку звірте номер «Заказа покупателя» з номером замовлення на порталі.</figcaption>
+          </figure>
+          <figure>
+            <div class="annotated-screenshot">
+              <img src="images/manager-1c-order-basis.png" width="1914" height="864" alt="Поле «Документ основание» внизу форми «Заказ покупателя: Курбатский»" loading="lazy">
+              <span class="screenshot-outline" style="left: 18.1%; top: 91.1%; width: 81.5%; height: 3.2%;" aria-hidden="true"></span>
+            </div>
+            <figcaption>У жовтій рамці поле «Документ основание» та хрестик для очищення праворуч.</figcaption>
+          </figure>
+        </section>
+        <section id="order-status-dates">
+          <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true" focusable="false"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>Звідки беруться статуси й дати замовлення</h2>
+          <p>На порталі розгорніть прорахунок і звірте виробничий номер у рядку замовлення. У 1С за цим номером відкрийте <strong>«Заказ покупателя»</strong>. Поле <strong>«Состояние заказа (БВ)»</strong> можна перевірити у формі <strong>«Заказ покупателя: Курбатский»</strong> на вкладці <strong>«Общая»</strong>. Портал також враховує пов’язані документи виробництва, готовності та реалізації.</p>
+          <h3>Як формується статус</h3>
+          <table>
+            <thead><tr><th scope="col">На порталі</th><th scope="col">Що перевірити в 1С</th></tr></thead>
+            <tbody>
+              <tr><td>В обробці</td><td>Стан виробничого замовлення «Переоформление». Для заявки портал також може показати «В обробці» за її станом.</td></tr>
+              <tr><td>Відвантажений</td><td>Є проведений документ реалізації, пов’язаний із цим замовленням.</td></tr>
+              <tr><td>Готовий</td><td>Готовність конструкцій і допів підтверджує проведений документ 1С «Отчет производства за смену», пов’язаний із замовленням.</td></tr>
+              <tr><td>У виробництві</td><td>В 1С є проведений документ «Заказ на производство» і вказана дата запуску у виробництво.</td></tr>
+              <tr><td>Очікуємо підтвердження</td><td>Стан «Ждем подтверждения». До оформлення замовлення портал також може брати цей стан із заявки.</td></tr>
+              <tr><td>Очікуємо оплату</td><td>Стан «Ждем оплати». У звіті «Статуси» відлік очікування для нього починається з поля «дата изменения состояния».</td></tr>
+              <tr><td>Підтверджений</td><td>Стан «Подтверждено».</td></tr>
+              <tr><td>Відмова</td><td>Стан «Отказ» або «Автоматический отказ-неоплачено». За відсутності виробничого статусу портал також може показати відмову за станом заявки.</td></tr>
+              <tr><td>Новий / Замірник</td><td>Перевірте стан заявки на прорахунок. «Новий» також використовується, коли для запису не спрацювало окреме правило статусу.</td></tr>
+            </tbody>
+          </table>
+          <p>Якщо поле стану в 1С і статус на порталі різняться, спочатку перевірте «Переоформление». Далі портал перевіряє реалізацію, готовність і запуск виробництва в цьому порядку, а потім використовує інші стани замовлення чи заявки.</p>
+          <h3>Звідки брати дати для звірки</h3>
+          <dl>
+            <dt><strong>Дата прорахунку</strong></dt><dd>Дата документа «Заявка на просчет (ВМ)». Шукайте її за номером прорахунку у верхньому рядку порталу.</dd>
+            <dt><strong>Дата виробничого замовлення</strong></dt><dd>На порталі звіряйте її за виробничим номером у рядку замовлення. Звіт може використовувати дату оформлення з першого запису в регістрі «причины переоформления», тому під час звірки врахуйте, яке саме поле або звіт ви переглядаєте.</dd>
+            <dt><strong>Виробництво</strong></dt><dd>До запуску портал показує плановий діапазон із записів планування в 1С. Коли є проведене замовлення на виробництво, карта показує останню дату запуску з цього документа. Поки готовність не підтверджено, ця дата відображається в блоці як план.</dd>
+            <dt><strong>Готовність</strong></dt><dd>Фактичну дату готовності портал бере з пов’язаних проведених документів «Отчет производства за смену» по конструкціях і допах. Якщо готовність ще не підтверджено й у замовленні вказана «Дата задержки», блок готовності може показувати цю дату.</dd>
+            <dt><strong>Доставка</strong></dt><dd>Поки точна дата доставки за маршрутом недоступна, портал показує орієнтовний діапазон. Початок бере з поля «дата загрузки маршрута» документа 1С «маршрутизация» (дата завантаження машини), а для кінця додає до неї 3 календарні дні. Наприклад, якщо завантаження заплановано на 7 грудня, портал покаже діапазон з 7 до 10 грудня. Коли для замовлення відома точна дата доставки за маршрутом, портал показує її та орієнтовний час, якщо він заповнений. Дата реалізації береться з проведеного документа реалізації та підтверджує відвантаження.</dd>
+          </dl>
+          <p>Якщо дати не видно, звірте номер замовлення, наявність потрібного документа в 1С, його проведення й зв’язок із замовленням. Для планового терміну в <a href="#report-delays">звіті «Доставки й затримки»</a> діє окреме правило: береться пізніша з доступних дат виробництва та планової готовності.</p>
+        </section>
+        <section id="manager-claims">
+          <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-triangle-alert" aria-hidden="true" focusable="false"><path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3"></path><path d="M12 9v4"></path><path d="M12 17h.01"></path></svg>Перевірити рекламацію</h2>
+          <ol>
+            <li>Відкрийте <a href="/admin-reclamation">«Рекламації»</a> та виберіть період за датою подання.</li>
+            <li>Знайдіть заявку за номером рекламації або замовлення. Для перегляду нових заявок скористайтеся фільтром статусу. Якщо конкретної заявки не видно, скиньте фільтр статусу й перевірте дати.</li>
+            <li>У картці звірте поточний статус і відповідального менеджера. <strong>«В роботі»</strong> означає, що заявку вже опрацьовують. Якщо дилер питає, що додати до звернення, скеруйте його до <a href="index.html#claims">правил прийому та кроків подання рекламації</a>.</li>
+          </ol>
+          <h3>Створити рекламацію для дилера</h3>
+          <p>У формі нової рекламації виберіть дилера, від імені якого подаєте заявку. Заповніть форму й збережіть її. Рекламація з’явиться в розділі <strong>«Сервіс» → «Рекламації»</strong> у кабінеті вибраного дилера.</p>
+          <figure>
+            <img src="images/claim-service-overview.png" width="1300" height="367" alt="Сторінка рекламацій із кнопкою «Нова рекламація»" loading="lazy">
+            <figcaption>Кнопка «Нова рекламація» розташована ліворуч під правилами прийому.</figcaption>
+          </figure>
+          <h3 id="claims-1c">Як рекламації й дозамовлення пов’язані з 1С</h3>
+          <p>На порталі рекламації й дозамовлення мають окремі списки. У 1С для обох використовується один тип документа — <strong>«Претензия»</strong>. Кожне звернення має власний запис у журналі <strong>«Документы Претензия»</strong>.</p>
+          <ol>
+            <li>Для рекламацій і дозамовлень із нового порталу в колонці <strong>«Номер WEB»</strong> завжди стоїть <strong>9&nbsp;999&nbsp;999&nbsp;999</strong>. Щоб знайти конкретний запис, звірте дату, контрагента й пов’язаний <strong>«Заказ покупателя»</strong>. Якщо знаєте номер документа «Претензия» в 1С, шукайте його в колонці <strong>«Номер»</strong>.</li>
+            <li>Перевірте колонку <strong>«Дозаказ»</strong>. Прапорець у цій колонці позначає дозамовлення. Для уточнення відкрийте документ і звірте причину звернення.</li>
+            <li>Щоб перевірити перебіг роботи, перегляньте відповідального й заповнені дати розгляду, взяття в роботу, виробництва, готовності та усунення.</li>
+          </ol>
+          <figure>
+            <img src="images/manager-1c-claims-journal.png" width="1909" height="968" alt="Журнал документів «Претензия» в 1С із колонками «Номер WEB» і «Дозаказ»" loading="lazy">
+            <figcaption>У спільному журналі рекламацій і дозамовлень колонка «Дозаказ» розташована поруч із «Номер WEB».</figcaption>
+          </figure>
+          <h3>Кроки для дилера</h3>
+          <ul>
+            <li><a href="index.html#claims">Як дилер подає й перевіряє рекламацію</a></li>
+            <li><a href="index.html#reorder">Як дилер створює дозамовлення</a></li>
+          </ul>
+        </section>
+        <section id="manager-service">
+          <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-plus" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M8 12h8"></path><path d="M12 8v8"></path></svg>Дозамовлення й доставки</h2>
+          <h3>Створити дозамовлення для дилера</h3>
+          <ol>
+            <li>Відкрийте <a href="/admin-additional-order">«Сервіс» → «Дозамовлення»</a>. У списку можна знайти вже створену заявку й перевірити її статус.</li>
+            <li>Відкрийте форму нового дозамовлення, виберіть дилера, заповніть поля й збережіть. Заявка з’явиться в розділі <strong>«Сервіс» → «Дозамовлення»</strong> у кабінеті вибраного дилера.</li>
+          </ol>
+          <p><a href="#claims-1c">Де знайти дозамовлення в 1С</a>.</p>
+          <h3>Переглянути доставки дилера</h3>
+          <ol>
+            <li>На сторінці <strong>«Замовлення»</strong> виберіть дилера у фільтрі.</li>
+            <li>Натисніть <strong>«Доставки»</strong>, виберіть дату й перевірте список.</li>
+            <li>Щоб отримати список у файлі, натисніть <strong>«Завантажити PDF»</strong>. За замовчуванням PDF формується без сум. За потреби ввімкніть <strong>«Друкувати суми»</strong>.</li>
+          </ol>
+          <figure>
+            <img src="images/deliveries-menu.png" width="334" height="206" alt="Кнопка «Доставки» на сторінці замовлень" loading="lazy">
+            <figcaption>Кнопка «Доставки» розташована поруч із «Розгорнути всі».</figcaption>
+          </figure>
+          <h3>Кроки для дилера</h3>
+          <ul>
+            <li><a href="index.html#deliveries-extras">Як дилер переглядає доставки й допи</a></li>
+            <li><a href="index.html#delivery-addresses">Як дилер звіряє адреси доставки</a></li>
+          </ul>
+        </section>
+        <section id="manager-finance">
+          <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-credit-card" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg>Звірити рахунок і оплату</h2>
+          <h3 id="bills-1c">Де знайти рахунок із порталу в 1С</h3>
+          <p><strong>Договори з позначкою «резерв».</strong> Якщо в назві договору в 1С є слово «резерв», портал не підтягує його до списку договорів. Якщо потрібного договору немає у формі рахунка, звірте його назву в 1С.</p>
+          <p>Рахунок, створений на порталі, шукайте в журналі 1С <strong>«Документы Счет на оплату покупателю (рег. база)»</strong>. Список <strong>«Фінанси» → «Рахунки»</strong> на порталі підтягує документи з цієї бази.</p>
+          <p>Знайдіть рахунок у 1С за номером і датою з порталу, відкрийте документ і звірте покупця та суму з PDF.</p>
+          <figure>
+            <img src="images/manager-1c-bills-journal.png" width="1906" height="164" alt="Журнал рахунків у 1С із позначкою вебрахунка, номером у регламентованій базі та контрагентом" loading="lazy">
+            <figcaption>Вебрахунок позначено галочкою в колонці «Web-сч…». Для звірки перегляньте «Номер в рег. базе», дату та контрагента.</figcaption>
+          </figure>
+          <p>Після того як бухгалтер опрацює платіж, надходження з’явиться в розділі <a href="/finance/cash-flow">«Фінанси» → «Рух коштів»</a>.</p>
+          <h3>Кроки для дилера</h3>
+          <ul>
+            <li><a href="index.html#pay">Як дилер сплачує з авансу</a></li>
+            <li><a href="index.html#payment-page">Як дилер перевіряє залишок до оплати</a></li>
+            <li><a href="index.html#cash-flow">Як дилер перевіряє рух коштів</a></li>
+          </ul>
+        </section>
+        <section id="manager-bill-buyer">
+          <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-credit-card" aria-hidden="true" focusable="false"><rect width="20" height="14" x="2" y="5" rx="2"></rect><line x1="2" x2="22" y1="10" y2="10"></line></svg>Додати покупця для рахунка</h2>
+          <ol>
+            <li>У 1С відкрийте довідник <strong>«Контрагенти»</strong>. Знайдіть за ПІБ або повною назвою покупця, на якого дилер хоче виставити рахунок. Якщо запис є, відкрийте його картку й звірте реквізити. Якщо запису немає, створіть картку контрагента.</li>
+            <li>У картці покупця на вкладці <strong>«Общие»</strong> поставте прапорець <strong>«Входит в холдинг»</strong> і в сусідньому полі <strong>«Головной контрагент»</strong> виберіть потрібного дилера. Це дилер, який створюватиме рахунок на цього покупця. Збережіть картку.</li>
+            <li>На вкладці <strong>«Счета и договоры»</strong> створіть договір для нового контрагента й позначте його як <strong>«Основний договір»</strong>. Якщо картка вже існувала, перевірте, чи її договір позначено як основний.</li>
+            <li>Попросіть дилера знову відкрити форму створення рахунка й перевірити, чи є покупець у полі <strong>«Контрагент»</strong>. Після створення рахунка звірте ПІБ або назву покупця в PDF. <a href="index.html#bill-new-buyer">Кроки для дилера</a>.</li>
+          </ol>
+          <figure>
+            <div class="annotated-screenshot">
+              <img src="images/manager-1c-bill-buyer.png" width="1918" height="860" alt="Картка контрагента в 1С з виділеними прапорцем «Входит в холдинг» і полем «Головной контрагент»" loading="lazy">
+              <span class="screenshot-outline file-location" style="left: 0.8%; top: 36.1%; width: 33%; height: 4%;" aria-hidden="true"></span>
+            </div>
+            <figcaption>На вкладці «Общие» поставте прапорець «Входит в холдинг» і вкажіть дилера в полі «Головной контрагент».</figcaption>
+          </figure>
+        </section>
+        <section id="manager-dashboard">
+          <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><path d="M3 3v18h18M8 16v-3m5 3V8m5 8v-5"></path></svg>Основні показники дашборду</h2>
+          <p>Для детальної фінансової аналітики відкрийте <a href="/statistics">«Фінанси» → «Аналітика»</a>.</p>
+          <ol>
+            <li>Відкрийте <a href="/dashboard">«Основні показники»</a> й натисніть на вибраний період угорі праворуч.</li>
+            <li>Задайте основний період і, за потреби, період порівняння. Натисніть кнопку з лупою, щоб застосувати вибір. Звірте дати у верхній панелі.</li>
+            <li>У картках рядок <strong>«Основний»</strong> показує вибраний період, а <strong>«Попередній»</strong> — період порівняння. Відсоток біля попереднього значення показує, як основне значення змінилося відносно нього.</li>
+          </ol>
+          <figure>
+            <img src="images/manager-dashboard-comparison.png" alt="Основні показники з вибором двох періодів, середнім чеком, своєчасністю виготовлення та оборотом" width="1918" height="700" loading="lazy">
+            <figcaption>Дати вибраних періодів видно вгорі. Середній чек розташований ліворуч, оборот — праворуч.</figcaption>
+          </figure>
+          <ul>
+            <li><strong>Середній чек.</strong> <strong>«На замовлення»</strong> показує середню суму одного врахованого замовлення. <strong>«На конструкцію»</strong> показує оборот у розрахунку на одну конструкцію. Унизу видно кількість замовлень, конструкцій і допів.</li>
+            <li><strong>Оборот.</strong> Показує суму замовлень за кожен період. Унизу картки видно, на скільки гривень відрізняються ці суми.</li>
+            <li><strong>Своєчасність виготовлення.</strong> «Вчасно» й «Запізнення» показують частки серед завершених замовлень. Різницю між частками читайте у відсоткових пунктах. «У виробництві» показує кількість замовлень і конструкцій. Натисніть на показник у потрібній колонці, щоб переглянути його деталізацію.</li>
+          </ul>
+          <p><strong>Приклад зі скріншота.</strong> Середній чек на замовлення зріс на 7,9%, кількість замовлень зменшилася на 23,5%, а оборот знизився на 17,5%. Отже, за основний період середня сума одного замовлення була вищою, а загальна сума замовлень — нижчою.</p>
+        </section>
+        <section id="orders-report">
+          <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-search" aria-hidden="true" focusable="false"><path d="m21 21-4.34-4.34"></path><circle cx="11" cy="11" r="8"></circle></svg>Звіти за замовленнями</h2>
+          <p>У верхньому меню відкрийте <a href="/orders-report">«Звіти»</a>. Під заголовком виберіть вкладку, задайте початкову й кінцеву дати та застосуйте потрібні фільтри. Натисніть <strong>«Показати звіт»</strong>. Доступні фільтри залежать від вкладки й вашої ролі.</p>
+
+          <ul>
+            <li><a href="#report-statuses">Статуси</a></li>
+            <li><a href="#report-dealers">Дилери</a></li>
+            <li><a href="#report-kpi">KPI за період</a></li>
+            <li><a href="#report-delays">Доставки й затримки</a></li>
+          </ul>
+          <h3 id="report-statuses">Статуси</h3>
+          <p>Угорі задайте дати, за потреби виберіть дилера й менеджера та натисніть <strong>«Показати звіт»</strong>. У центрі діаграми видно загальну кількість замовлень і заявок та кількість конструкцій. Праворуч ці показники розподілено за статусами.</p>
+          <figure>
+            <img src="images/manager-report-statuses.png" width="1919" height="848" alt="Вкладка «Статуси» з фільтрами, діаграмою та переліком статусів" loading="lazy">
+            <figcaption>Фільтри розташовані над діаграмою. Праворуч видно кількість замовлень і конструкцій для кожного статусу.</figcaption>
+          </figure>
+          <p>Натисніть сектор діаграми або відповідний статус праворуч. Відкриється вікно з переліком записів цього статусу.</p>
+          <figure>
+            <img src="images/manager-report-status-details.png" width="1474" height="762" alt="Вікно деталізації статусу «Нові» з номерами замовлень і часом очікування" loading="lazy">
+            <figcaption>Приклад деталізації статусу «Нові». Натисніть номер у першій колонці, щоб перейти до запису.</figcaption>
+          </figure>
+          <ul>
+            <li><strong>«Замовлення»</strong> відкриває замовлення за номером. У сусідніх колонках видно дилера й кількість конструкцій.</li>
+            <li><strong>«Створено»</strong> показує дату створення запису. <strong>«Очікування»</strong> показує час від цієї дати до поточного моменту.</li>
+          </ul>
+
+          <h3 id="report-dealers">Дилери</h3>
+          <p>На цій вкладці порівнюють обсяг і вартість підтверджених замовлень за дилерами. Після вибору фільтрів натисніть <strong>«Показати звіт»</strong>.</p>
+          <figure>
+            <img src="images/manager-report-dealers-current.png" width="1909" height="480" alt="Вкладка «Дилери» з п’ятьма фільтрами та чотирма картками підсумків" loading="lazy">
+            <figcaption>У прикладі до звіту потрапило одне замовлення на одну конструкцію. Тому оборот і середній чек однакові.</figcaption>
+          </figure>
+          <h4>Що робить кожен фільтр</h4>
+          <dl>
+            <dt><strong>Від / До</strong></dt><dd>Період за датою документа «Заказ покупателя» в 1С. Обидві дати входять у період.</dd>
+            <dt><strong>Дилер</strong></dt><dd>«Всі дилери» показує підсумки за доступним вам списком. Виберіть конкретного дилера, щоб переглянути його показники.</dd>
+            <dt><strong>Менеджер</strong></dt><dd>Якщо фільтр доступний для вашої ролі, виберіть менеджера, щоб звузити звіт до його дилерів. «Всі менеджери» залишає дані в межах вашого доступу без додаткового відбору за менеджером.</dd>
+            <dt><strong>Заявка на прорахунок</strong></dt><dd>«Тільки із заявкою» залишає замовлення, пов’язані з проведеною заявкою на прорахунок у 1С. Зв’язок може бути в полі документа-підстави замовлення або в табличній частині заявки. «Враховувати і без заявки» включає також замовлення без такої заявки.</dd>
+          </dl>
+          <h4>Які статуси входять у звіт</h4>
+          <p>Для всіх груп використовується стан замовлення в 1С <strong>«Подтверждено»</strong>. Записи зі станами «Ждем подтверждения», «Ждем оплати» чи «Отказ» до підсумків цієї вкладки не входять. Перемикання фільтра заявки змінює відбір за наявністю заявки, а правило щодо стану замовлення діє в обох варіантах.</p>
+          <h4>Як читати підсумки</h4>
+          <dl>
+            <dt><strong>Дилери у звіті</strong></dt><dd>Кількість дилерів, у яких є щонайменше одне замовлення за вибраними умовами.</dd>
+            <dt><strong>Замовлення</strong></dt><dd>Кількість документів замовлень, що пройшли відбір. Одна заявка може бути пов’язана з кількома замовленнями.</dd>
+            <dt><strong>Конструкції</strong></dt><dd>Сума кількості конструкцій у цих замовленнях.</dd>
+            <dt><strong>Загальний оборот</strong></dt><dd>Сума вартості замовлень, що пройшли відбір. <strong>Сер. чек</strong> дорівнює обороту, поділеному на кількість цих замовлень.</dd>
+          </dl>
+          <h4>Графіки й таблиці під підсумками</h4>
+          <ul>
+            <li><strong>Топ дилерів по обороту.</strong> Порівняння дилерів за сумою врахованих замовлень. У таблиці можна звірити кількість замовлень і відкрити деталізацію дилера.</li>
+            <li><strong>Області по обороту.</strong> Підсумки за областями, якщо цей блок доступний для вашої ролі. Натисніть назву області, щоб звузити список дилерів до неї.</li>
+            <li><strong>Всі дилери.</strong> Таблиця з кількістю замовлень і конструкцій, оборотом та середнім чеком по кожному дилеру. Натисніть «Детально» в потрібному рядку, щоб перейти до його звіту.</li>
+          </ul>
+
+          <h3 id="report-kpi">KPI за період</h3>
+          <p>Вкладка показує обсяг роботи й швидкість оформлення. Дати фільтрують заявки за моментом створення. З однієї заявки може вийти кілька замовлень, тому їхні підсумки можуть відрізнятися.</p>
+          <ul>
+            <li><strong>«Нові заявки»</strong> показує кількість заявок. Графік <strong>«Заявки та замовлення»</strong> порівнює обидва показники.</li>
+            <li><strong>«Середній час оформлення замовлення».</strong> Методику розрахунку цього показника ще визначають.</li>
+            <li>У деталізації можна розгорнути дилера й прорахунок. У таблиці підзамовлень видно статус, дату створення, час оформлення та суму кожного запису.</li>
+          </ul>
+
+          <h3 id="report-delays">Доставки й затримки</h3>
+          <p>У полях <strong>«Від»</strong> і <strong>«До»</strong> задайте період заявок щонайменше <strong>90 календарних днів включно</strong>. За потреби виберіть дилера або менеджера й натисніть <strong>«Показати звіт»</strong>. Ці фільтри застосовуються до всіх розділів звіту.</p>
+          <p>Затримки показано станом на сьогодні для заявок вибраного періоду. Доставки показано на сьогодні й наступні дні за плановою датою для заявок цього ж періоду.</p>
+          <figure>
+            <img src="images/manager-report-delays.png" width="1917" height="864" alt="Звіт «Доставки й затримки» з фільтрами, картками підсумків, попередженням і графіком прострочення" loading="lazy">
+            <figcaption>Під фільтрами видно чотири показники. Кнопка «Переглянути» в попередженні відкриває список замовлень, для яких потрібно перевірити дату затримки.</figcaption>
+          </figure>
+          <h4>Що показують картки</h4>
+          <dl>
+            <dt><strong>Прострочені замовлення</strong></dt><dd>Замовлення, для яких останній плановий термін уже минув, а готовність ще не підтверджена. Останній плановий день визначається за пізнішою з двох дат: терміном виробництва або плановою готовністю. Наприклад, якщо термін виробництва 4 грудня, а планова готовність 5 грудня, останній плановий день — 5 грудня. Якщо готовність ще не підтверджено, прострочення рахується з 6 грудня.</dd>
+            <dt><strong>Потребують дати затримки</strong></dt><dd>Замовлення з високим ризиком, для яких дату затримки ще не вказано. Сюди можуть увійти прострочені замовлення й замовлення з доставкою протягом найближчих 24 годин, якщо готовність ще не підтверджено.</dd>
+            <dt><strong>Доставки від сьогодні</strong></dt><dd>Кількість замовлень із плановою датою доставки на сьогодні або пізніше.</dd>
+            <dt><strong>Регулярні дилери</strong></dt><dd>Дилери, у яких є проведені замовлення в кожному з трьох календарних місяців: поточному та двох попередніх.</dd>
+          </dl>
+          <h4>Як знайти потрібні замовлення</h4>
+          <p>Натисніть <strong>«Переглянути»</strong> в попередженні, щоб перейти до таблиці й залишити записи без дати затримки. На графіку <strong>«Затримка за кількістю днів»</strong> натисніть стовпчик <strong>«1–3 дні»</strong>, <strong>«4–7 днів»</strong> або <strong>«Понад 7 днів»</strong>, щоб відфільтрувати список за тривалістю прострочення.</p>
+          <h4>Що є в кожному розділі</h4>
+          <dl>
+            <dt><strong>Затримки</strong></dt>
+            <dd>Знайдіть замовлення, за якими минув останній плановий термін або наближається доставка без підтвердженої готовності. Звірте причину ризику, останній термін і кількість днів прострочення. «Не проставлена» в колонці «Дата затримки» означає, що в замовленні немає цієї дати.</dd>
+            <dt><strong>Доставки</strong></dt>
+            <dd>Перегляньте заплановані дати й час доставок, номери замовлень і прорахунків, дилерів та поточні статуси. Натисніть номер замовлення, щоб перейти до нього.</dd>
+            <dt><strong>Дилери</strong></dt>
+            <dd>Перевірте кількість замовлень і дату останнього замовлення по дилеру. Кнопка «Оновити борги з оплати» підтягує суми боргу за валютами для таблиці.</dd>
+          </dl>
+        </section>
+        <section id="manager-telegram">
+          <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-message-square" aria-hidden="true" focusable="false"><path d="M22 17a2 2 0 0 1-2 2H6.828a2 2 0 0 0-1.414.586l-2.202 2.202A.71.71 0 0 1 2 21.286V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2z"></path></svg>Підключити сповіщення менеджера в Telegram</h2>
+          <p>Якщо у вас роль <strong>«Менеджер»</strong>, зверніться до адміністратора порталу, щоб підключити Telegram-сповіщення. Повідомте своє ПІБ і логін у 1С.</p>
+          <ol>
+            <li>Адміністратор відкриває <strong>«Налаштування» → «Менеджер TG»</strong>, знаходить потрібного менеджера й звіряє колонку <strong>«Логін 1С»</strong>.</li>
+            <li>Адміністратор натискає ПІБ менеджера. У вікні <strong>«Підключити бота»</strong> з’являються персональний QR-код і кнопка <strong>«Відкрити чат»</strong>.</li>
+            <li>Менеджер зі свого телефона сканує QR-код або відкриває персональне посилання від адміністратора. У своєму Telegram натискає <strong>Start («Почати»)</strong>.</li>
+          </ol>
+          <figure>
+            <img src="images/manager-telegram-menu.png" width="1917" height="722" alt="Меню «Налаштування» з пунктом «Менеджер TG»" loading="lazy">
+            <figcaption>У «Менеджер TG» знайдіть потрібний рядок і натисніть ПІБ.</figcaption>
+          </figure>
+          <p>Для коментаря до конкретного прорахунку відкрийте <a href="#portal-1c">чат замовлення в 1С</a> за номером заявки.</p>
+          <h3>Які повідомлення надходять</h3>
+          <dl>
+            <dt><strong>Підтвердження замовлення</strong></dt>
+            <dd>Після підтвердження в порталі бот повідомляє номер замовлення. Для пов’язаного замовлення повідомлення може також містити номер основного.</dd>
+            <dt><strong>Новий рахунок</strong></dt>
+            <dd>Основний менеджер отримує повідомлення про виставлений у порталі рахунок. У ньому є номер рахунка, дилер, автор заявки та сума.</dd>
+            <dt><strong>Нова заявка із Замірника</strong></dt>
+            <dd>Повідомлення містить дилера, номер заявки й кількість конструкцій.</dd>
+            <dt><strong>Звернення дилера в підтримку</strong></dt>
+            <dd>Бот передає текст звернення та ім’я клієнта. Якщо дилер додав вкладення, бот може надіслати файл або посилання на нього. Щоб відповісти дилеру, натисніть <strong>«Відповісти»</strong> саме на повідомленні про звернення. Відповідь надійде дилеру в чат порталу.</dd>
+          </dl>
+          <p>Сповіщення надходять менеджеру, якого 1С визначає для відповідного дилера або контрагента. Якщо очікуване повідомлення не прийшло, звірте відповідального менеджера в 1С і попросіть адміністратора перевірити прив’язку Telegram.</p>
+        </section>
+        <section id="dealer-instruction">
+          <h2>Інструкція для дилера</h2>
+          <p><a href="index.html">Відкрити окрему сторінку для дилерів</a>. У шапці порталу також доступні «Акції WDS», «Технічні матеріали», «Відео» й «Конструктор». Якщо у вашій ролі доступний «Замірник», його також можна відкрити з шапки.</p>
+        </section>
+        <section id="manager-help">
+          <h2><svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="lucide lucide-circle-question-mark" aria-hidden="true" focusable="false"><circle cx="12" cy="12" r="10"></circle><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"></path><path d="M12 17h.01"></path></svg>Типові помилки та як їх виправити</h2>
+          <ul>
+            <li><strong>Попередження про повторний ZKZ.</strong> Попросіть дилера звірити заявки за останні 7 днів. Портал шукає файли з такою самою назвою й розміром.</li>
+            <li><strong>Немає потрібної адреси або контрагента.</strong> Уточніть у дилера, яку адресу доставки чи якого покупця потрібно вказати. Для рахунка також звірте авансовий договір.</li>
+            <li><strong>Потрібно показати дію в інтерфейсі дилера.</strong> Надішліть посилання на відповідний розділ <a href="index.html">інструкції для дилерів</a>.</li>
+            <li><strong>У новій вкладці відкрився інший дилер.</strong> Закрийте вкладку, повторно виберіть потрібний обліковий запис і звірте ім’я в шапці перед діями.</li>
+            <li><strong>Прорахунок не з’явився в списку.</strong> Перевірте фільтр дилера, період і статус. Якщо у формі обрали іншого дилера, спочатку знайдіть створену заявку за номером.</li>
+            <li><strong>Звіт порожній.</strong> Перевірте дати й фільтри. Для «Доставки й затримки» задайте щонайменше 90 днів, а на вкладці «Дилери» врахуйте, що звіт бере підтверджені в 1С замовлення.</li>
+            <li><strong>Поповнення є, а оплата замовлення ще не відобразилася.</strong> Зачекайте 5 хвилин перед наступною оплатою. Звірте договір і номер замовлення в деталізації «Рознесення коштів».</li>
+          </ul>
+        </section>
+        <section id="dealer-visibility">
+          <h2>У мене видно, у дилера — ні</h2>
+          <ol>
+            <li>Попросіть у дилера логін, номер прорахунку чи замовлення та назву кнопки, документа або адреси, яких бракує.</li>
+            <li>У <strong>«Користувачах»</strong> звірте логін, роль, активність і строк доступу. Для фінансів перевірте відповідний прапорець. Якщо у вашій ролі немає доступу до «Користувачів», передайте логін адміністратору.</li>
+            <li><a href="#dealer-login">Увійдіть як дилер</a> і звірте ім’я у шапці. Відкрийте той самий розділ, задайте той самий період і знайдіть запис за номером. Для кнопки звірте статус замовлення, для документа відкрийте <strong>«Файли»</strong> у його рядку, а для адреси перевірте список доставки й координати в картці клієнта в 1С.</li>
+            <li>Якщо менеджер не бачить дилера у своєму списку, відкрийте в 1С <strong>«Справочники» → «Контрагенты»</strong>, знайдіть картку цього дилера й звірте, кого вказано відповідальним менеджером. Якщо прикріплено іншого менеджера або поле порожнє, уточніть, хто має вести дилера.</li>
+            <li>Після зміни доступів відкрийте новий сеанс від імені дилера й повторіть перевірку.</li>
+          </ol>
+        </section>
+        <section id="manager-sync-check">
+          <h2>У 1С є, на порталі немає</h2>
+          <ol>
+            <li><strong>Менеджер.</strong> Звірте номер прорахунку чи виробничого замовлення, дилера і час останньої зміни в 1С. У порталі оновіть сторінку, перевірте період і фільтри та знайдіть запис за номером.</li>
+            <li><strong>Якщо бракує PDF.</strong> У заявці на прорахунок відкрийте потрібне виробниче замовлення з табличної частини й перевірте вкладення в його меню <strong>«Файли»</strong>. Потім відкрийте <strong>«Файли»</strong> саме в рядку цього замовлення на порталі.</li>
+            <li><strong>Якщо менеджер не бачить дилера.</strong> Звірте відповідального менеджера в картці контрагента в 1С. Адміністратор перевіряє роль і філію облікового запису. Після виправлення менеджер повторно входить і перевіряє список дилерів.</li>
+            <li><strong>Адміністратор.</strong> Визначте, чи випадок стосується одного документа, одного дилера або кількох дилерів. Якщо дані в 1С правильні, а на порталі їх досі немає, передайте відповідальному за інтеграцію логін дилера, номер документа, дату й час зміни, що саме має відображатися, і скріншоти з 1С та порталу.</li>
+            <li><strong>Після виправлення.</strong> Повторіть перевірку в кабінеті потрібного дилера за тим самим номером. Якщо бракувало PDF, відкрийте його й звірте, що це потрібна версія.</li>
+          </ol>
+        </section>
+      </div>
+    </div>
+  </main>
+  <a class="back-to-top" href="#guide-top" aria-label="Повернутися до змісту" title="Повернутися до змісту">↑</a>
+</body>
+</html>

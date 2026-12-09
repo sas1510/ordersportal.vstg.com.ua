@@ -1,3 +1,4 @@
+from .guide_feedback import guide_feedback
 from .zkz_duplicates import check_zkz_duplicates
 from .visicom_test import visicom_test_geocode, visicom_order_config, visicom_order_geocode
 from .order_search import order_search_targets
@@ -34,6 +35,7 @@ create_calculation = CreateCalculationViewSet.as_view({
 
 
 urlpatterns = [
+    path("order-guide/feedback/", guide_feedback, name="order_guide_feedback"),
     path("integrations/visicom/orders/config/", visicom_order_config),
     path("integrations/visicom/orders/geocode/", visicom_order_geocode),
     path("integrations/visicom-test/geocode/", visicom_test_geocode),

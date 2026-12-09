@@ -136,6 +136,28 @@ def get_preview_dealer_rows(actor):
     return sorted(rows, key=lambda row: str(row.get("ContractorName") or "").casefold())
 
 
+def get_preview_dealer_accounts(actor):
+    scoped_dealers = {
+        str(bin_to_guid_1c(bytes(contractor)) if isinstance(contractor, (bytes, bytearray, memoryview)) else contractor).lower(): row
+        for row in get_preview_dealer_rows(actor)
+        if (contractor := row.get("ContractorID"))
+    }
+    accounts = CustomUser.objects.filter(
+        is_active=True, role__in=DEALER_ROLES, user_id_1C__isnull=False,
+    ).order_by("username").values_list("pk", "username", "user_id_1C")
+    options = []
+    for account_id, username, contractor in accounts:
+        guid = bin_to_guid_1c(bytes(contractor))
+        row = scoped_dealers.get(guid) if guid else None
+        if row:
+            name = row.get("ContractorName") or username
+            options.append({
+                "PortalAccountID": str(account_id),
+                "ContractorName": f"{name} ({username})",
+            })
+    return sorted(options, key=lambda option: option["ContractorName"].casefold())
+
+
 def check_scope(actor, contractor_guid):
     if actor.role not in PREVIEW_ROLES:
         raise PermissionDenied("Вхід від імені дилера недоступний для вашої ролі.")

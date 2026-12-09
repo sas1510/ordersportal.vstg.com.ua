@@ -1,4 +1,4 @@
-import AdditionalItemsMetric from "./AdditionalItemsMetric";
+import AdditionalItemsMetric, { additionalItemsQuantity, CopyNumber } from "./AdditionalItemsMetric";
 import { calculationNumber, calculationDealerNumber } from "../../utils/calculationNumber";
 import CalculationStatusLabel from "./CalculationStatusLabel";
 import OrderFilesModal from "./OrderFilesModal";
@@ -23,7 +23,7 @@ import OrderNumbersListModal from "./OrderNumbersListModal";
 import OrderRefusalModal from "./OrderRefusalModal";
 
 export const CalculationItemMobile = React.memo(
-  ({ calc, isExpanded, onToggle, expandedOrderId, onOrderToggle, onDelete, onEdit, onMarkAsRead, reloadCalculations, onOrderPaymentSuccess, onOrderConfirmationSuccess }) => {
+  ({ calc, compact = false, isExpanded, onToggle, expandedOrderId, onOrderToggle, onDelete, onEdit, onMarkAsRead, reloadCalculations, onOrderPaymentSuccess, onOrderConfirmationSuccess }) => {
     //
     const {t, i18n} = useTranslation();
     const locale = i18n.language;
@@ -53,7 +53,7 @@ export const CalculationItemMobile = React.memo(
     const fileIcon = "/assets/icons/FileIcon.png";
     const recipientIcon = "/assets/icons/RecipientIcon.png";
     const deleteIcon  = "/assets/icons/DeleteIcon.png";
-    const { isBackoffice, isReadOnly, role } = useAuthGetRole();
+    const { isAdmin, isBackoffice, isManager, isReadOnly, role } = useAuthGetRole();
     const displayNumber = calculationNumber(calc, role);
     const dealerNumber = calculationDealerNumber(calc, role);
 
@@ -228,7 +228,7 @@ export const CalculationItemMobile = React.memo(
           : [];
 
       if (entries.length === 0) {
-        return [["Новий", null]];
+        return [[calc.status || "Новий", null]];
       }
 
       return entries;
@@ -237,6 +237,8 @@ export const CalculationItemMobile = React.memo(
 
     const getStatusClass = useCallback((status) => {
         switch (status) {
+          case "Замірник":
+            return "order-status--measurement";
           case "Новий":
     
     
@@ -271,7 +273,9 @@ export const CalculationItemMobile = React.memo(
     const mainStatus = statusEntries[0][0];
     const statusPanelClass = (() => {
       switch (mainStatus) {
-        case "Новий":
+        case "Замірник":
+          return "calc-status-panel--measurement";
+          case "Новий":
           return "calc-status-panel--new";
         case "Очікуємо підтвердження":
           return "calc-status-panel--waiting-confirmation";
@@ -295,7 +299,7 @@ export const CalculationItemMobile = React.memo(
 
     return (
       <div
-        className="calc-item column"
+        className={`calc-item column${compact ? " calc-item--compact-mobile" : ""}`}
         style={{
           borderTop:
             calc.dealerId === calc.authorGuid
@@ -311,7 +315,7 @@ export const CalculationItemMobile = React.memo(
           onClick={toggleExpanded}
         >
 
-<div className="flex items-stretch justify-between mb-1 w-full gap-3 min-h-[70px] pb-1 border-bottom">
+<div className="calc-mobile-card-header flex items-stretch justify-between mb-1 w-full gap-3 min-h-[70px] pb-1 border-bottom">
   
 
 <div className="basis-2/5  flex flex-col justify-center items-center border-right shrink-0">
@@ -338,9 +342,10 @@ export const CalculationItemMobile = React.memo(
         title={"№ " + displayNumber}
       >
         № {displayNumber}
+        {!calc.isOrderOnly && displayNumber && <CopyNumber number={String(displayNumber).trim()} label="Копіювати номер прорахунку" />}
         {dealerNumber && <span className="calc-dealer-number">№ {dealerNumber}</span>}
       </div>
-      {calc.fromMeasurement && calc.measurementUrl && <a
+      {!isAdmin && !isManager && calc.fromMeasurement && calc.measurementUrl && <a
         href={calc.measurementUrl} target="_blank" rel="noopener noreferrer"
         className="measurement-source-link" onClick={event => event.stopPropagation()}
         style={{ display: 'inline-block', marginTop: 4, fontSize: 12, textDecoration: 'underline', color: 'inherit' }}
@@ -507,15 +512,25 @@ export const CalculationItemMobile = React.memo(
     <div className="order-quantity-value">
       <img src={windowsIcon} className="align-center mr-2 calc-summary-icon" alt="" />
       <span className="font-size-24 font-bold text-WS---DarkBlue">
-        {calc.constructionsQTY}
+        {compact ? `${calc.constructionsQTY ?? 0}(+${additionalItemsQuantity(calc.orders)})` : calc.constructionsQTY}
       </span>
     </div>
-    <span className="order-quantity-label text-grey">{t("portal_calc.ui.constructions")}</span>
+    <span className="order-quantity-label text-grey">{compact ? "Констр. + допи" : t("portal_calc.ui.constructions")}</span>
       </div>
-      <AdditionalItemsMetric orders={calc.orders} />
+      {!compact && <AdditionalItemsMetric orders={calc.orders} />}
     </div>
   </div>
 
+
+  {compact && (
+    <button type="button" className="calc-mobile-totals-files" aria-label={t("nav.files")} title={t("nav.files")} onClick={(event) => {
+      event.stopPropagation();
+      setIsFilesModalOpen(true);
+    }}>
+      {orderList.length > 0 && <img src={fileIcon} className="calc-summary-icon" alt="" />}
+      <small>{t("nav.files")}</small>
+    </button>
+  )}
 
   <div className="calc-mobile-money flex min-w-0 items-center">
     
@@ -539,7 +554,7 @@ export const CalculationItemMobile = React.memo(
 
 
 
-<div className="flex items-stretch justify-between mb-3 w-full min-h-[70px] border-bottom pb-2 gap-4">
+<div className="calc-mobile-card-meta flex items-stretch justify-between mb-3 w-full min-h-[70px] border-bottom pb-2 gap-4">
   
 
           {canShowChat && (
@@ -560,10 +575,11 @@ export const CalculationItemMobile = React.memo(
   </div>
           )}
 
-  <div className="flex-1 pl-1">
-    <div className="flex flex-col h-full gap-2 justify-center">
+  <div className="calc-mobile-meta-links flex-1 pl-1">
+    <div className="calc-mobile-meta-link-list flex flex-col h-full gap-2 justify-center">
       
   
+      {!compact && (
       <div 
         className="flex items-center gap-2 pb-1"
         style={{ 
@@ -581,7 +597,7 @@ export const CalculationItemMobile = React.memo(
                         : t('calc.no_file')}
         </div>
       </div>
-
+      )}
 
 {(calc.authorName?.trim() || calc.dealer) && (
         <div 
@@ -593,7 +609,7 @@ export const CalculationItemMobile = React.memo(
         >
           <img src={recipientIcon} className={`mr-1 calc-summary-icon ${recipientIconClass}`} alt="" />
           <span className="text-[13px] text-WS---DarkGrey">
-            {isBackoffice ? (calc.authorName?.trim() || calc.dealer) : t("calc.recipient_label")}
+            {isBackoffice ? (calc.authorName?.trim() || calc.dealer) : t("calc.delivery_address", { defaultValue: "Адреса доставки" })}
           </span>
         </div>
       )}
@@ -627,7 +643,7 @@ export const CalculationItemMobile = React.memo(
           )} */}
 
 
-          <div className="flex justify-center mb-2 ">
+          <div className="calc-mobile-expand-row flex justify-center mb-2 ">
             <div className="flex items-center gap-1.5">
               <span className="text-WS---DarkBlue font-bold border-b-[2px] border-WS---DarkBlue font-['Inter'] font-size-11">
                 {expanded
@@ -653,6 +669,7 @@ export const CalculationItemMobile = React.memo(
             ) : (
               orderList.map((order) => (
                 <OrderItemSummaryMobile
+                  compact={compact}
                   key={order.number}
                   order={order}
                   siblingOrders={orderList}

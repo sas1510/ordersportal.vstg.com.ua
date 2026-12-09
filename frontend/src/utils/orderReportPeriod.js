@@ -1,3 +1,4 @@
+import { orderPeriodResetCycle, clearSavedOrderReportPeriods } from "./orderPeriodReset.js";
 const periodKey = () => {
   try {
     const user = JSON.parse(localStorage.getItem("user") || "{}");
@@ -8,7 +9,7 @@ const periodKey = () => {
 const validDate = (value) => /^\d{4}-\d{2}-\d{2}$/.test(value || "");
 
 const kyivDay = (day = new Date()) => new Intl.DateTimeFormat("sv-SE", {
-  timeZone: "Europe/Kyiv",
+  timeZone: "Europe/Kiev",
 }).format(day);
 
 function refreshSavedPeriod(saved, storage) {
@@ -38,6 +39,16 @@ export function readOrderReportPeriod(search = window.location.search, { persist
     const storage = localValue !== null ? localStorage : sessionStorage;
     const saved = JSON.parse(localValue ?? storage.getItem(key));
     if (saved && validDate(saved.dateFrom) && validDate(saved.dateTo) && saved.dateFrom <= saved.dateTo) {
+      const cycle = orderPeriodResetCycle();
+      if (saved.resetCycle !== cycle) {
+        // Migrate recent pre-reset caches once; old periods expire on read.
+        if (saved.resetCycle || ![kyivDay(), cycle].includes(saved.savedOn)) {
+          clearSavedOrderReportPeriods(key);
+          return null;
+        }
+        saved.resetCycle = cycle;
+        storage.setItem(key, JSON.stringify(saved));
+      }
       // Aggregate pages have no all-year month option; preserve the full range instead.
       return saved.mode === "year" && !saved.month ? { ...saved, mode: "period" } : refreshSavedPeriod(saved, storage);
     }
@@ -49,7 +60,7 @@ export function saveOrderReportPeriod(period, { persistent = false } = {}) {
   if (!validDate(period.dateFrom) || !validDate(period.dateTo) || period.dateFrom > period.dateTo) return;
   try {
     const key = periodKey();
-    const value = JSON.stringify({ ...period, savedOn: kyivDay(), followsToday: period.mode === "period" && period.dateTo === kyivDay() });
+    const value = JSON.stringify({ ...period, resetCycle: orderPeriodResetCycle(), savedOn: kyivDay(), followsToday: period.mode === "period" && period.dateTo === kyivDay() });
     sessionStorage.setItem(key, value);
     if (persistent && !sessionStorage.getItem("dealerPreviewToken")) localStorage.setItem(key, value);
   } catch { /* Keep the current page usable. */ }

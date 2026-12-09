@@ -99,11 +99,13 @@ const DealerSelectWithAll = ({
     }
   };
 
+  const dealerValue = (dealer) => dealerPreview ? dealer.PortalAccountID : dealer.ContractorID;
+
   const selectedLabel =
     allowAll && value === ALL_DEALERS_VALUE
       ? (showGroupFilter && group ? groupLabel(group) : resolvedAllLabel)
       : options.find((option) => option.value === value)?.label ||
-        dealers.find((d) => d.ContractorID === value)?.ContractorName;
+        dealers.find((d) => dealerValue(d) === value)?.ContractorName;
 
   const filteredExtraOptions = options.filter((option) =>
     option.label?.toLowerCase().includes(search.toLowerCase()),
@@ -151,7 +153,7 @@ const DealerSelectWithAll = ({
           (allowAll ? 1 : 0) -
           filteredExtraOptions.length;
         const dealer = filteredDealers[dealerIndex];
-        if (dealer) selectValue(dealer.ContractorID);
+        if (dealer) selectValue(dealerValue(dealer));
       }
 
       setOpen(false);
@@ -248,7 +250,7 @@ const DealerSelectWithAll = ({
                 ) : (
                   filteredDealers.map((d, idx) => (
                     <div
-                      key={d.ContractorID}
+                      key={dealerValue(d)}
                       className={`dealer-select__option ${
                         highlightedIndex ===
                         idx +
@@ -265,7 +267,7 @@ const DealerSelectWithAll = ({
                         )
                       }
                       onClick={() => {
-                        selectValue(d.ContractorID);
+                        selectValue(dealerValue(d));
                         setOpen(false);
                         setSearch("");
                         setHighlightedIndex(-1);

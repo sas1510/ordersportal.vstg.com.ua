@@ -1,6 +1,6 @@
 export const defaultPdfComparisonPeriod = (staff, now = new Date()) => {
   const parts = new Intl.DateTimeFormat("en", {
-    timeZone: "Europe/Kyiv", year: "numeric", month: "2-digit", day: "2-digit",
+    timeZone: "Europe/Kiev", year: "numeric", month: "2-digit", day: "2-digit",
   }).formatToParts(now);
   const fields = Object.fromEntries(parts.map(({ type, value }) => [type, value]));
   const dateTo = `${fields.year}-${fields.month}-${fields.day}`;

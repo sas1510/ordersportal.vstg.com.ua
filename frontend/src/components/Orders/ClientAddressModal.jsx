@@ -1,3 +1,4 @@
+import axiosInstance from "../../api/axios";
 import { useModalDraft } from "../../hooks/useModalDraft";
 import { exactVisicomAddress } from "../../utils/visicomAddress";
 import { Icon } from "leaflet";
@@ -13,7 +14,7 @@ import {
   useMapEvents,
   useMap,
 } from "react-leaflet";
-import { FaTimes, FaSave, FaSearch } from "react-icons/fa";
+import { FaTimes, FaSave, FaSearch, FaPen } from "react-icons/fa";
 import "leaflet/dist/leaflet.css";
 import "./ClientAddressModal.css";
 import { useNotification } from "../../hooks/useNotification";
@@ -89,9 +90,9 @@ const isLatinAddress = (address) => {
 };
 
 
-const ClientAddressModal = ({ initialValue, onClose, onSave, draftKey = null }) => {
+const ClientAddressModal = ({ initialValue, onClose, onSave, draftKey = null, contractorGuid, useDealerPhone = false, editsOwnPhone = false }) => {
   useEffect(() => {
-    const handleEscape = event => { if (event.key === "Escape") onClose(); };
+    const handleEscape = event => { if (event.key === "Escape" && !phoneDialog.current?.open) onClose(); };
     window.addEventListener("keydown", handleEscape);
     return () => window.removeEventListener("keydown", handleEscape);
   }, [onClose]);
@@ -140,6 +141,55 @@ const ClientAddressModal = ({ initialValue, onClose, onSave, draftKey = null }) 
     phone: initialValue?.phone || "",
     extraInfo: initialValue?.extraInfo || "",
   });
+
+  const phoneEdited = useRef(false);
+  const [dealerPhone, setDealerPhone] = useState("");
+  const [dealerPhoneLoaded, setDealerPhoneLoaded] = useState(false);
+  const [savingDealerPhone, setSavingDealerPhone] = useState(false);
+  const phoneDialog = useRef(null);
+  const [profilePhone, setProfilePhone] = useState("");
+  const saveDealerPhone = async (event) => {
+    event.preventDefault();
+    if (savingDealerPhone || !isValidPhoneUA(profilePhone)) return;
+    const phone = profilePhone;
+    setSavingDealerPhone(true);
+    try {
+      const { data } = await axiosInstance.patch("/dealer-addresses/", {
+        contractor: contractorGuid,
+        phone,
+      });
+      setDealerPhone(data.phone);
+      setClientContact((current) => !current.phone || current.phone === dealerPhone ? { ...current, phone: data.phone } : current);
+      phoneDialog.current?.close();
+      addNotification(t("clientAddressModal.dealerPhoneSaved", { defaultValue: "Телефон дилера оновлено." }), "success");
+    } catch (error) {
+      addNotification(error.response?.data?.detail || t("clientAddressModal.dealerPhoneSaveError", { defaultValue: "Не вдалося зберегти телефон дилера." }), "error");
+    } finally {
+      setSavingDealerPhone(false);
+    }
+  };
+
+  useEffect(() => {
+    if (!useDealerPhone) return;
+    const controller = new AbortController();
+    setDealerPhone("");
+    setDealerPhoneLoaded(false);
+    axiosInstance.get("/dealer-addresses/", {
+      params: { phone_only: 1, ...(contractorGuid ? { contractor: contractorGuid } : {}) },
+      signal: controller.signal,
+    }).then(({ data }) => {
+      if (controller.signal.aborted) return;
+      const digits = String(data?.phone || "").replace(/\D/g, "");
+      const phone = /^(380\d{9}|80\d{9}|0\d{9})$/.test(digits) ? formatPhoneInput(digits) : "";
+      setDealerPhoneLoaded(true);
+      if (!phone) return;
+      setDealerPhone(phone);
+      setClientContact((current) => current.phone || phoneEdited.current ? current : { ...current, phone });
+    }).catch(() => {
+      // Address entry remains available when the dealer phone cannot be loaded.
+    });
+    return () => controller.abort();
+  }, [contractorGuid, useDealerPhone]);
 
   const [selectedCoords, setSelectedCoords] = useState(
     initialValue?.lat && initialValue?.lng
@@ -321,23 +371,73 @@ const handleSave = () => {
                 }
               />
 
-              <input
-                placeholder={t("clientAddressModal.fields.phone")}
-                value={clientContact.phone}
-                maxLength={13}
-                onChange={(e) => {
-                  const val = e.target.value;
+              <div className="client-address-phone-field">
+                {useDealerPhone && dealerPhone && (
+                  <div className="client-address-phone-source">
+                  <select
+                    aria-label={t("clientAddressModal.phoneSource", { defaultValue: "Джерело телефону" })}
+                    value={dealerPhone && clientContact.phone === dealerPhone ? "dealer" : "manual"}
+                    onChange={(event) => {
+                      phoneEdited.current = true;
+                      const phone = event.target.value === "dealer" ? dealerPhone : "";
+                      setClientContact((current) => ({ ...current, phone }));
+                    }}
+                  >
+                    <option value="dealer" disabled={!dealerPhone}>
+                      {dealerPhone || "—"}
+                    </option>
+                    <option value="manual">
+                      {t("clientAddressModal.manualPhone", { defaultValue: "Вказати інший номер" })}
+                    </option>
+                  </select>
+                    {dealerPhone && clientContact.phone === dealerPhone && (
+                      <button
+                        type="button"
+                        title="Редагувати телефон у профілі дилера"
+                        aria-label="Редагувати телефон у профілі дилера"
+                        onClick={() => {
+                          setProfilePhone(dealerPhone);
+                          phoneDialog.current?.showModal();
+                        }}
+                      >
+                        <FaPen aria-hidden="true" />
+                      </button>
+                    )}
+                  </div>
+                )}
+
+                {(!useDealerPhone || !dealerPhone || clientContact.phone !== dealerPhone) && (
+                <input
+                  placeholder={t("clientAddressModal.fields.phone")}
+                  value={clientContact.phone}
+                  maxLength={13}
+                  onChange={(e) => {
+                    phoneEdited.current = true;
+                    const val = e.target.value;
      
-                  if (e.nativeEvent.inputType === "deleteContentBackward") {
-                    setClientContact((p) => ({ ...p, phone: val }));
-                  } else {
-                    setClientContact((p) => ({
-                      ...p,
-                      phone: formatPhoneInput(val),
-                    }));
-                  }
-                }}
-              />
+                    if (e.nativeEvent.inputType === "deleteContentBackward") {
+                      setClientContact((p) => ({ ...p, phone: val }));
+                    } else {
+                      setClientContact((p) => ({
+                        ...p,
+                        phone: formatPhoneInput(val),
+                      }));
+                    }
+                  }}
+                />
+                )}
+                {useDealerPhone && dealerPhoneLoaded && !dealerPhone && (
+                  <small className="client-address-profile-phone-hint text-left">
+                    Немає номера в профілі.{" "}
+                    <button type="button" className="client-address-add-profile-phone" onClick={() => {
+                      setProfilePhone("");
+                      phoneDialog.current?.showModal();
+                    }}>
+                      Додати
+                    </button>
+                  </small>
+                )}
+              </div>
 
               <input
                 placeholder={t("clientAddressModal.fields.extraInfo")}
@@ -424,6 +524,31 @@ const handleSave = () => {
             </MapContainer>}
           </div>
         </div>
+
+        {useDealerPhone && (
+          <dialog ref={phoneDialog} className="client-address-phone-dialog" aria-labelledby="dealer-phone-dialog-title"
+            onKeyDown={(event) => { if (event.key === "Escape") event.stopPropagation(); }}
+            onCancel={(event) => { if (savingDealerPhone) event.preventDefault(); }}>
+            <form onSubmit={saveDealerPhone}>
+              <h3 id="dealer-phone-dialog-title">{dealerPhone ? "Редагувати телефон" : "Додати телефон"}</h3>
+              <p><strong>Увага!</strong> {editsOwnPhone ? "Ви змінюєте контактний телефон для доставки у своєму профілі." : "Ви змінюєте номер телефону, вказаний у профілі дилера."}</p>
+              <input
+                type="tel"
+                aria-label="Телефон дилера"
+                value={profilePhone}
+                maxLength={13}
+                disabled={savingDealerPhone}
+                onChange={(event) => setProfilePhone(formatPhoneInput(event.target.value))}
+              />
+              <div className="client-address-phone-actions">
+                <button type="button" className="new-calc-btn-cancel" disabled={savingDealerPhone} onClick={() => phoneDialog.current?.close()}>Скасувати</button>
+                <button type="submit" className="new-calc-btn-save" disabled={savingDealerPhone || !isValidPhoneUA(profilePhone)}>
+                  {savingDealerPhone ? "Збереження…" : "Зберегти"}
+                </button>
+              </div>
+            </form>
+          </dialog>
+        )}
 
         <div className="new-calc-modal-footer">
           <button className="new-calc-btn-cancel" onClick={() => { clearClientDraft(); onClose(); }}>

@@ -157,6 +157,33 @@
   padding: 8px 10px;
 }
 
+.new-calc-use-file-number {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 28px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: #477632;
+  cursor: pointer;
+}
+
+body.dark-theme .new-calc-use-file-number {
+  color: #a8d47d;
+}
+
+.new-calc-use-file-number:hover,
+.new-calc-use-file-number:focus-visible {
+  background: rgba(118, 180, 72, 0.18);
+}
+
+.new-calc-file-upload--compact .new-calc-file-name {
+  gap: 4px;
+}
+
 .new-calc-clear-file {
   border: none;
   background: transparent;
@@ -705,3 +732,66 @@ body.dark-theme .address-dropdown-item:hover {
 body.dark-theme .new-calc-duplicate-warning { color: #f2aaaa; }
 .new-calc-duplicate-warning.is-checking,
 body.dark-theme .new-calc-duplicate-warning.is-checking { color: inherit; opacity: .75; }
+
+.address-mode-switch .client-address-crane-option {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.35;
+  cursor: pointer;
+}
+
+.client-address-crane-option input[type="checkbox"] {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  margin: 0;
+  accent-color: #B4D947;
+}
+
+.client-address-crane-row {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 4px;
+  margin: 4px 0 6px 20px;
+}
+
+.crane-terms-emphasis { font-weight: 800; color: #426518; }
+body.dark-theme .crane-terms-emphasis { color: #B4D947; }
+
+.crane-terms-warning {
+  padding: 10px 12px;
+  border-inline-start: 3px solid #7b9d32;
+  border-radius: 4px;
+  background: rgb(123 157 50 / 12%);
+}
+
+.crane-terms-inline {
+  margin: 0 0 8px 20px;
+  padding: 7px 9px;
+  border: 1px solid var(--grey-border-color);
+  border-radius: 6px;
+  font-size: 12px;
+  line-height: 1.45;
+  text-align: left;
+}
+
+.crane-terms-inline h2 { font-size: 13px; font-weight: 700; }
+.crane-terms-inline p, .crane-terms-inline ol { margin-top: 4px; }
+.crane-terms-inline ol { list-style: decimal; padding-inline-start: 16px; }
+.crane-terms-inline li + li { margin-top: 3px; }
+
+.client-address-crane-row:has(> .crane-terms-inline) { flex-wrap: wrap; }
+.crane-terms-inline { flex-basis: 100%; margin-inline-start: 0; }
+
+.crane-terms-inline .crane-terms-warning {
+  padding: 4px 6px;
+  font-size: 11px;
+  white-space: nowrap;
+  overflow-x: auto;
+}
+
+body.dark-theme .crane-terms-inline { color: #ddd8d3; }

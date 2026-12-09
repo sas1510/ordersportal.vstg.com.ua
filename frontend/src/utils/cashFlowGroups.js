@@ -14,6 +14,26 @@ export const isMainContract = (value) => {
 };
 export const isOrderAllocation = (item) => ['ППВход', 'ПКО'].includes(item.DocumentType) && Boolean(String(item.OrderNumber || item.DealNumber || '').trim());
 
+
+const bankDocuments = new Set(["ппвход", "платежноепоручениевходящее"]);
+const cashDocuments = new Set(["пко", "рко", "приходныйкассовыйордер", "расходныйкассовыйордер"]);
+
+export function detectPaymentChannel(item) {
+  if (isRealization(item)) return "realization";
+  if ([item.Сделка, item.OrderNumber, item.DealNumber].some(value => String(value ?? "").trim())) return "order";
+  const document = String(item.DocumentType || item.DealType || "").toLowerCase().replace(/\s+/g, "");
+  if (bankDocuments.has(document)) return "bank";
+  if (cashDocuments.has(document)) return "cash";
+  return "none";
+}
+
+export function matchesCashFlow(item, direction, channel) {
+  const flow = item.FlowDirection;
+  if (direction === "income" && flow !== "Прихід") return false;
+  if (direction === "expense" && !["Витрата", "Розхід", "Видаток", "Витрати"].includes(flow)) return false;
+  return !channel || detectPaymentChannel(item) === channel;
+}
+
 export function buildCashFlowGroups(items, { allocationView = false, unknownDate = 'Невідома дата', noContract = 'Без договору' } = {}) {
   const groups = new Map();
   const sorted = [...items].sort((a, b) =>

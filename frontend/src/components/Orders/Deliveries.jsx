@@ -40,7 +40,7 @@ export function DeliveriesControl({ delivery, loadAdditional }) {
   const [dateOpen, setDateOpen] = useState(false);
   const hasUnread = useDeliveryBadge(delivery.badgeOrders, open);
   const [busy, setBusy] = useState(false);
-  const [includeAmounts, setIncludeAmounts] = useState(true);
+  const [includeAmounts, setIncludeAmounts] = useState(false);
   const ref = useRef(null);
   const { addNotification } = useNotification();
   useEffect(() => {

@@ -647,3 +647,44 @@ body.dark-theme .claim-clear-file {
 .input-error {
   border-color: #ffa39e !important;
 }
+
+.claim-video-section {
+  display: grid;
+  gap: 8px;
+  padding: 10px 0;
+  border-top: 1px solid #8885;
+}
+.claim-video-header, .claim-video-list li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.claim-video-header { justify-content: space-between; flex-wrap: wrap; }
+.claim-video-header small { display: block; margin-top: 3px; }
+.claim-video-list { display: grid; gap: 5px; padding: 0; margin: 0; list-style: none; }
+.claim-video-list li {
+  padding: 5px 8px;
+  border: 1px solid #8885;
+  border-radius: 6px;
+  background: #8881;
+}
+.claim-video-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.claim-video-list small { white-space: nowrap; }
+.claim-video-list button {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 29px;
+  height: 29px;
+  border-radius: 5px;
+  color: inherit;
+  background: transparent;
+  cursor: pointer;
+}
+.claim-video-list button:hover, .claim-video-list button:focus-visible { background: #8883; }

@@ -1,3 +1,5 @@
+import ComplaintFilesButton from "../Reclamations/ComplaintFilesButton";
+import { CopyNumber } from "../Orders/AdditionalItemsMetric";
 import React, { useState, useMemo } from "react";
 import { formatMoney, formatMoney2 } from "../../utils/formatMoney"; // окремий файл utils.js для форматування
 import CommentsModal from "../Orders/CommentsModal";
@@ -166,6 +168,7 @@ export const AdditionalOrderItem = ({
           <div className="column">
             <div className="text-[16px] text-bold text-WS---DarkGrey border-bottom">
               № {additionalOrder.number}
+              {(additionalOrder.number) && <CopyNumber number={String(additionalOrder.number).trim()} label="Копіювати номер дозамовлення" />}
             </div>
             <div className="text-[12px] text-WS---DarkGrey">
               {formatDateHumanShorter_full(additionalOrder.dateRaw, locale)}
@@ -191,8 +194,7 @@ export const AdditionalOrderItem = ({
 
         {/* 3. Номер Основного Замовлення (з перевіркою) */}
         <div
-          className="text-WS---DarkGrey summary-item row w-10 no-wrap"
-          style={{ minWidth: "120px" }}
+          className="text-WS---DarkGrey summary-item row w-10 no-wrap additional-order-main-number"
           title="Номер Основного Замовлення"
         >
           <div className="column">
@@ -200,6 +202,7 @@ export const AdditionalOrderItem = ({
               <>
                 <div className="text-[16px]  text-bold border-bottom w-full ">
                   № {additionalOrder.mainOrderNumber}
+                  {(additionalOrder.mainOrderNumber) && <CopyNumber number={String(additionalOrder.mainOrderNumber).trim()} label="Копіювати номер основного замовлення" />}
                 </div>
                 <div className="text-start text-[13px]  mb-1">
                   {formatDateHumanShorter(additionalOrder.mainOrderDate, locale)}
@@ -306,11 +309,14 @@ export const AdditionalOrderItem = ({
 
         {/* 8. Меню */}
         <div onClick={(e) => e.stopPropagation()}>
-          <AdditionalOrderMenu
-            calc={additionalOrder}
-            onEdit={handleEdit}
-            onDelete={handleDelete}
-          />
+          <div className="flex flex-wrap items-center justify-end gap-2">
+            <ComplaintFilesButton guid={additionalOrder.guid} label="Файли претензії" />
+            <AdditionalOrderMenu
+              calc={additionalOrder}
+              onEdit={handleEdit}
+              onDelete={handleDelete}
+            />
+          </div>
         </div>
       </div>
 

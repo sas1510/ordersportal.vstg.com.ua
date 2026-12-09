@@ -8,6 +8,7 @@ from rest_framework.exceptions import PermissionDenied, ValidationError
 from rest_framework.permissions import IsAuthenticated
 from rest_framework.response import Response
 from users.models import CustomUser
+from utils.BinToGuid1C import bin_to_guid_1c
 from utils.GuidToBin1C import guid_to_1c_bin
 from .dealer_preview import DEALER_ROLES, STAFF_PREVIEW_ROLES, DealerPreviewAuthentication, change_preview_session, check_scope, is_primary_admin, issue_preview_token, resolve_staff_preview
 
@@ -36,15 +37,27 @@ def start_dealer_preview(request):
         request._request.dealer_audit_identity = (request.user.pk, target.pk)
         return Response({"token": issue_preview_token(session)})
 
-    try:
-        contractor = str(UUID(str(request.data.get("contractor_guid"))))
-    except (TypeError, ValueError):
-        raise ValidationError({"contractor_guid": "Виберіть дилера."})
-    check_scope(request.user, contractor)
-    dealers = list(CustomUser.objects.filter(user_id_1C=guid_to_1c_bin(contractor), role__in=DEALER_ROLES, is_active=True).order_by("pk")[:2])
-    if len(dealers) != 1:
-        raise ValidationError({"detail": "Для дилера потрібен один активний обліковий запис порталу."})
-    dealer = dealers[0]
+    active_dealers = CustomUser.objects.filter(role__in=DEALER_ROLES, is_active=True)
+    if "dealer_id" in request.data:
+        try:
+            dealer_id = int(request.data["dealer_id"])
+        except (TypeError, ValueError):
+            raise ValidationError({"detail": "Виберіть обліковий запис дилера."})
+        dealer = active_dealers.filter(pk=dealer_id, user_id_1C__isnull=False).first()
+        contractor = bin_to_guid_1c(bytes(dealer.user_id_1C)) if dealer else None
+        if not contractor:
+            raise PermissionDenied("Обліковий запис дилера недоступний.")
+        check_scope(request.user, contractor)
+    else:
+        try:
+            contractor = str(UUID(str(request.data.get("contractor_guid"))))
+        except (TypeError, ValueError):
+            raise ValidationError({"contractor_guid": "Виберіть дилера."})
+        check_scope(request.user, contractor)
+        dealers = list(active_dealers.filter(user_id_1C=guid_to_1c_bin(contractor)).order_by("pk")[:2])
+        if len(dealers) != 1:
+            raise ValidationError({"detail": "Виберіть конкретний обліковий запис дилера."})
+        dealer = dealers[0]
     request._request.dealer_audit_identity = (actor_id, dealer.pk)
     session = {"actor": actor_id, "dealer": dealer.pk, "contractor": contractor}
     if nested:

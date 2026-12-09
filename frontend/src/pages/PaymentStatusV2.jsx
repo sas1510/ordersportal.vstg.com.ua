@@ -1460,7 +1460,7 @@ import { readOrderReportPeriod, saveOrderReportPeriod } from "../utils/orderRepo
 
 // export default PaymentStatusV2;
 import React, { useState, useEffect, useCallback, useMemo } from "react";
-import { buildCashFlowGroups, isRealization } from "../utils/cashFlowGroups";
+import { buildCashFlowGroups, detectPaymentChannel, isOrderAllocation, isRealization, matchesCashFlow } from "../utils/cashFlowGroups";
 import axiosInstance from "../api/axios";
 import "../components/Portal/PortalOriginal.css";
 import "./PaymentStatus.css";
@@ -1502,16 +1502,6 @@ const useIsMobile = () => {
     return () => media.removeEventListener("change", listener);
   }, []);
   return isMobile;
-};
-
-const detectPaymentChannel = (item) => {
-  if (isRealization(item)) return 'realization';
-  const doc = item.DocumentType || item.DealType || "";
-  const hasOrder = item.Сделка || item.OrderNumber;
-  if (hasOrder) return "order";
-  if (doc === "ППВход") return "bank";
-  if (doc === "ПКО") return "cash";
-  return "none";
 };
 
 const getArrowIcon = (item) => {
@@ -1841,6 +1831,11 @@ const PaymentStatusV2 = () => {
   const dt = restoredPeriod?.dateTo || defaults.dateTo;
 
   const [paymentsData, setPaymentsData] = useState([]);
+  const [dateOrder, setDateOrder] = useState("desc");
+  const [channelFilter, setChannelFilter] = useState("");
+  const [directionFilter, setDirectionFilter] = useState("");
+  const [contractFilter, setContractFilter] = useState("");
+  const [simpleView, setSimpleView] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
   const [expandedRows, setExpandedRows] = useState(new Set());
@@ -1929,9 +1924,105 @@ const PaymentStatusV2 = () => {
     });
   }, []);
 
-  const sortedGroups = useMemo(() => buildCashFlowGroups(paymentsData, {
-    allocationView: true, unknownDate: t('payments.unknown_date'), noContract: t('payments.no_contract'),
-  }), [paymentsData, t]);
+  const contractOptions = useMemo(() => {
+    const contracts = new Map();
+    for (const item of paymentsData) {
+      const name = item.FinalDogovorName || t('payments.no_contract');
+      const key = String(item.DogovorCustomer || item.FinalDogovor || name);
+      contracts.set(key, name);
+    }
+    return [...contracts].sort(([, first], [, second]) => first.localeCompare(second, i18n.language));
+  }, [paymentsData, i18n.language, t]);
+  const selectedContract = contractOptions.some(([key]) => key === contractFilter) ? contractFilter : "";
+
+  const visiblePayments = useMemo(() => paymentsData.filter(
+    item => matchesCashFlow(item, directionFilter, channelFilter) &&
+      (!selectedContract || String(item.DogovorCustomer || item.FinalDogovor || item.FinalDogovorName || t('payments.no_contract')) === selectedContract),
+  ), [paymentsData, directionFilter, channelFilter, selectedContract, t]);
+  const sortedGroups = useMemo(() => {
+    const options = { allocationView: true, unknownDate: t('payments.unknown_date'), noContract: t('payments.no_contract') };
+    const groups = buildCashFlowGroups(visiblePayments, options);
+    if (dateOrder === "asc") groups.reverse();
+    if (!directionFilter && !channelFilter && !selectedContract) return groups;
+    const fullGroups = new Map(buildCashFlowGroups(paymentsData, options).map(group => [group.date, group]));
+    return groups.map(group => {
+      const original = fullGroups.get(group.date);
+      for (const key of Object.keys(group.initialContracts)) {
+        group.initialContracts[key] = original.initialContracts[key];
+        group.contractSummary[key].lastCumSaldo = original.contractSummary[key].lastCumSaldo;
+      }
+      return group;
+    });
+  }, [visiblePayments, paymentsData, directionFilter, channelFilter, selectedContract, dateOrder, t]);
+  const orderPayments = useMemo(() => visiblePayments.filter(item =>
+    isOrderAllocation(item) && item.PaymentApplied != null && Number.isFinite(Number(item.PaymentApplied))
+    && Number(item.PaymentApplied) !== 0
+  ).sort((first, second) => {
+    const firstDate = String(first.Date ?? "");
+    const secondDate = String(second.Date ?? "");
+    return dateOrder === "asc" ? firstDate.localeCompare(secondDate) : secondDate.localeCompare(firstDate);
+  }), [visiblePayments, dateOrder]);
+
+  const viewControls = <div className="cashflow-view-controls">
+    <select aria-label="Тип операції" value={directionFilter} onChange={event => setDirectionFilter(event.target.value)}>
+      <option value="">Усі операції</option>
+      <option value="income">Прихід</option>
+      <option value="expense">Розхід</option>
+    </select>
+    <select className="cashflow-contract-filter" aria-label="Договір" value={selectedContract} onChange={event => setContractFilter(event.target.value)}>
+      <option value="">Усі договори</option>
+      {contractOptions.map(([key, name]) => <option key={key} value={key}>{name}</option>)}
+    </select>
+    <select aria-label="Канал" value={channelFilter} onChange={event => setChannelFilter(event.target.value)}>
+      <option value="">Усі канали</option>
+      <option value="bank">Банк</option>
+      <option value="cash">Каса</option>
+    </select>
+    <select aria-label="Сортування за датою операції" value={dateOrder} onChange={event => setDateOrder(event.target.value)}>
+      <option value="desc">Від нових до старих</option>
+      <option value="asc">Від старих до нових</option>
+    </select>
+    <label><input type="checkbox" checked={simpleView} onChange={event => setSimpleView(event.target.checked)} /> Тільки оплати замовлень</label>
+  </div>;
+  const simpleResults = simpleView && (orderPayments.length ? (
+    <div className="table-wrapper cashflow-simple-results">
+      <table className="payments-table">
+        <thead>
+          <tr>
+            <th>Дата операції</th><th>Замовлення</th><th>Сума</th><th>Оплачено до</th><th>Оплата</th>
+            <th>Залишок</th><th>Відсоток</th><th>Договір</th>
+          </tr>
+        </thead>
+        <tbody>{orderPayments.map((item, index) => {
+          const currency = item.Currency_2 || "грн";
+          const payment = Math.abs(Number(item.PaymentApplied));
+          const isIncome = item.FlowDirection === "Прихід";
+          return (
+            <tr className="data-row" key={index}>
+              <td>{item.Date ? formatDateHuman(item.Date, i18n.language) : "—"}</td>
+              <td>
+                <strong className="cashflow-simple-order">№ {item.OrderNumber || item.DealNumber}</strong>
+                {item.OrderDate && <><br /><small>{formatDateHuman(item.OrderDate, i18n.language)}</small></>}
+              </td>
+              <td><span className="mini-value"><AppIcon name="money" className="cashflow-mini-icon" />{formatCurrency(item.OrderAmount, currency, i18n)}</span></td>
+              <td><span className="mini-value"><AppIcon name="money" className="cashflow-mini-icon" />{formatCurrency(item.PaidBefore, currency, i18n)}</span></td>
+              <td><span className={isIncome ? "mini-green" : "mini-red"}>
+                <AppIcon name={isIncome ? "moneyGreen" : "moneyRed"} className="cashflow-mini-icon" />
+                {formatCurrency(isIncome ? payment : -payment, currency, i18n)}
+              </span></td>
+              <td><span className="mini-red"><AppIcon name="moneyRed" className="cashflow-mini-icon" />{formatCurrency(item.OrderBalance, currency, i18n)}</span></td>
+              <td>{item.PaymentStatus != null ? (
+                <span className={item.PaymentStatus < 50 ? "mini-red" : "mini-green"}>
+                  {`${formatPercent(item.PaymentStatus)} %`}
+                </span>
+              ) : "—"}</td>
+              <td>{item.FinalDogovorName || "—"}</td>
+            </tr>
+          );
+        })}</tbody>
+      </table>
+    </div>
+  ) : <p className="cashflow-simple-results">За вибраними фільтрами немає оплат замовлень.</p>);
 
   if (loading)
     return (
@@ -1972,7 +2063,7 @@ const PaymentStatusV2 = () => {
       <div className="max-w-[1334px] mx-auto mb-2 pb-2">
         {!isMobile ? (
           <>
-            <div className="filters-container">
+            <div className="filters-container cashflow-desktop-filters">
               <label>
                 {t('filters.from')}:{" "}
                 <input
@@ -2009,9 +2100,9 @@ const PaymentStatusV2 = () => {
                 <AppIcon name="ExcelIcon" className='w-[20px] h-[20px] ' />
                 {excelLoading ? t('common.generating') : "Excel"}
               </button>
+              {viewControls}
             </div>
-
-            <div className="table-wrapper">
+            {simpleView ? simpleResults : <><div className="table-wrapper">
               <table className="payments-table">
                 <thead>
                   <tr>
@@ -2039,12 +2130,15 @@ const PaymentStatusV2 = () => {
                 </tbody>
               </table>
             </div>
-            {!paymentsData.length && (
+            {!sortedGroups.length && (
               <div className="text-center p-20">{t('common.no_data')}</div>
             )}
+            </>}
           </>
         ) : (
           <MobilePaymentsView
+            viewControls={viewControls}
+            simpleResults={simpleResults}
             groups={sortedGroups}
             formatCurrency={formatCurrency}
             detectPaymentChannel={detectPaymentChannel}

@@ -1,3 +1,4 @@
+import { CopyNumber } from "../Orders/AdditionalItemsMetric";
 import ComplaintFilesButton from "./ComplaintFilesButton";
 import ReclamationAmounts from "./ReclamationAmounts";
 import React, { useState, useRef, useEffect } from "react";
@@ -255,12 +256,13 @@ export const ReclamationItem = ({
           <span className="icon icon-tools2 font-size-22 text-success"></span>
         </div> */}
 
-        <div className="summary-item row no-wrap !pl-0 " style={{ flexBasis: "14%" }}>
+        <div className="summary-item row no-wrap !pl-0 min-w-[142px]" style={{ flexBasis: "14%" }}>
           <div className="column !pl-0 w-full pr-3">
-            <div className="text-base text-bold w-full text-WS---DarkGrey border-bottom">
+            <div className="text-base text-bold w-full text-WS---DarkGrey border-bottom whitespace-nowrap">
               № {reclamation.orderNumber}
+              {(reclamation.orderNumber) && <CopyNumber number={String(reclamation.orderNumber).trim()} label="Копіювати номер замовлення" />}
             </div>
-            <div className="text-[13px] text-WS---DarkGrey">
+            <div className="text-[13px] max-[1520px]:text-[11px] text-WS---DarkGrey">
               {formatDateHumanShorter_full(reclamation.dateRaw, locale)}
             </div>
           </div>

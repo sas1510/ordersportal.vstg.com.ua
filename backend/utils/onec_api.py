@@ -7,7 +7,7 @@ from utils.onec_response_logging import log_1c_response
 
 logger = logging.getLogger(__name__)
 
-def send_to_1c(query_name: str, payload: dict, timeout: int = 30) -> dict:
+def send_to_1c(query_name: str, payload: dict, timeout: int = 30, *, attachment=None, params=None) -> dict:
     """
     Універсальна утиліта для відправки запитів до 1С.
     :param query_name: Назва операції (заголовок "Query")
@@ -24,10 +24,14 @@ def send_to_1c(query_name: str, payload: dict, timeout: int = 30) -> dict:
         "Query": query_name,
     }
 
+    if attachment is not None:
+        headers["Content-Type"] = attachment.content_type
     try:
         response = requests.post(
             settings.ONE_C_URL,
-            json=payload,
+            json=payload if attachment is None else None,
+            data=attachment,
+            params=params,
             headers=headers,
             timeout=timeout,
             verify=settings.ONE_C_VERIFY_SSL,

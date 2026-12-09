@@ -518,6 +518,7 @@ export default function AddClaimModal({
   const [description, setDescription] = useState("");
 
   const [photos, setPhotos] = useState([]);
+  const [videos, setVideos] = useState([]);
   const [loading, setLoading] = useState(false);
 
   const [reasonOptions, setReasonOptions] = useState([]);
@@ -537,6 +538,7 @@ export default function AddClaimModal({
   });
 
   const fileInputRef = useRef(null);
+  const videoInputRef = useRef(null);
 
   useEffect(() => {
     const handleEsc = (event) => {
@@ -720,6 +722,7 @@ export default function AddClaimModal({
     setValidationErrors({ reason: false, solution: false });
     setDescription("");
     setPhotos([]);
+    setVideos([]);
     setSeriesOptions([]);
     setSelectedSeries([]);
     setOrderNotFound(false);
@@ -786,8 +789,20 @@ export default function AddClaimModal({
         photos: photosBase64,
       };
 
-      await axiosInstance.post("/complaints/create_complaints/", payload);
-      addNotification(t("add_claim.success_msg"), "success");
+      let body = payload;
+      if (videos.length) {
+        body = new FormData();
+        for (const [key, value] of Object.entries(payload)) {
+          if (value != null) body.append(key, typeof value === "object" ? JSON.stringify(value) : value);
+        }
+        videos.forEach(video => body.append("videos", video));
+      }
+      const { data } = await axiosInstance.post("/complaints/create_complaints/", body);
+      if (data.failedVideos?.length) {
+        addNotification("Рекламацію створено. Не підтверджено додавання відео: " + data.failedVideos.join(", "), "error");
+      } else {
+        addNotification(t("add_claim.success_msg"), "success");
+      }
       onSave?.();
       handleCloseWithReset();
     } catch (err) {
@@ -976,7 +991,6 @@ export default function AddClaimModal({
           </div>
 
           <input ref={fileInputRef} type="file" accept="image/*" multiple hidden onChange={handleAddPhotos} />
-
           {photos.length > 0 && (
             <div className="photo-preview">
               {photos.map((f, i) => (
@@ -987,6 +1001,30 @@ export default function AddClaimModal({
               ))}
             </div>
           )}
+
+          <section className="claim-video-section" aria-label="Відео рекламації">
+            <div className="claim-video-header">
+              <div><strong>Відео рекламації</strong><small>До 25 МБ на файл · рекомендовано MP4</small></div>
+              <button type="button" className="add-photo-btn" disabled={loading} onClick={() => videoInputRef.current?.click()}>
+                <FaPlus /> Додати відео
+              </button>
+            </div>
+            <input ref={videoInputRef} type="file" accept="video/*" multiple hidden disabled={loading} onChange={event => {
+              const files = Array.from(event.target.files ?? []);
+              const valid = files.filter(file => file.type.startsWith("video/") && file.size > 0 && file.size <= 25 * 1024 * 1024);
+              if (valid.length !== files.length) addNotification("Оберіть відеофайл до 25 МБ.", "error");
+              setVideos(previous => [...previous, ...valid]);
+              event.target.value = "";
+            }} />
+            {videos.length > 0 && <ul className="claim-video-list">
+              {videos.map((video, index) => <li key={index}>
+                <span className="claim-video-name" title={video.name}>{video.name}</span>
+                <small>{(video.size / (1024 * 1024)).toLocaleString("uk-UA", { maximumFractionDigits: 2 })} МБ</small>
+                <button type="button" disabled={loading} aria-label={`Прибрати ${video.name}`}
+                  onClick={() => setVideos(previous => previous.filter((_, item) => item !== index))}><FaTimes /></button>
+              </li>)}
+            </ul>}
+          </section>
 
           <div className="claim-modal-footer">
             <button type="button" className="claim-btn-cancel" onClick={handleCloseWithReset}>

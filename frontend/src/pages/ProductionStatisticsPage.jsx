@@ -1,3 +1,5 @@
+import DashboardPeriodPicker from "./DashboardPeriodPicker";
+import { getDashboardComparisonPeriod } from "../utils/comparisonPeriod";
 import { FaBoxOpen } from "react-icons/fa";
 import { dealerGroupForSelection, isAggregateDealerSelection } from "../utils/dealerReportGroups";
 import DashboardV2Metrics from "./DashboardV2Metrics";
@@ -32,13 +34,20 @@ import {
   Bar,
   BarChart,
   CartesianGrid,
+  ComposedChart,
+  LabelList,
+  Line,
+  ResponsiveContainer,
+  ReferenceArea,
   Legend,
   Tooltip,
   XAxis,
   YAxis,
 } from "recharts";
+import OrderFilesModal from "../components/Orders/OrderFilesModal";
 import "./ProductionStatisticsPage.css";
 import DealerSelectWithAll from "./DealerSelectWithAll";
+import { useAuthGetRole } from "../hooks/useAuthGetRole";
 import { useDealerContext } from "../hooks/useDealerContext";
 import ComplexityDonut from "../components/charts/ComplexityDonut";
 import ComplexityTreemap from "../components/charts/ComplexityTreeMap";
@@ -383,6 +392,74 @@ function ComparisonGauge({
   );
 }
 
+const metricChangeFormatter = new Intl.NumberFormat("uk-UA", {
+  maximumFractionDigits: 1, signDisplay: "exceptZero",
+});
+
+function MetricChange({ current, previous, points = false, unit = points ? " в.п." : "%", lowerIsBetter = false, showPrevious = false, label }) {
+  if (current == null || previous == null || (!points && Number(previous) === 0)) {
+    return showPrevious && previous != null ? <span>{formatNumber(previous)}</span> : null;
+  }
+  const difference = Number(current) - Number(previous);
+  const change = points ? difference : difference / Math.abs(Number(previous)) * 100;
+  if (!Number.isFinite(change)) return null;
+  const direction = change > 0 ? "up" : change < 0 ? "down" : "flat";
+  return <span className="dashboard-metric-change" data-direction={lowerIsBetter && direction !== "flat" ? (direction === "up" ? "down" : "up") : direction} title={label}>
+    <span aria-hidden="true">{direction === "up" ? "↑" : direction === "down" ? "↓" : "→"}</span>{showPrevious && <span className="dashboard-metric-previous">{formatNumber(previous)}</span>} {metricChangeFormatter.format(change)}{unit}
+  </span>;
+}
+
+function TimelinessComparison({ current, previous, currentLabel, previousLabel, status, onSelectStatus }) {
+  const periods = [
+    { key: "main", name: "Основний", dates: currentLabel, values: current },
+    { key: "reference", name: "Попередній", dates: previousLabel, values: previous },
+  ];
+  const showChanges = current.completed > 0 && previous?.completed > 0;
+  const rows = [
+    { label: "Вчасно", icon: "FactorySuccessGreenIcon", tone: "on-time", value: period => formatPercent(period.onTime), count: period => period.meta.in_time_count, days: period => period.days },
+    { label: "Запізнення", icon: "FactorySuccessIcon", tone: "delayed", value: period => formatPercent(period.delayed), count: period => period.meta.delayed_count, days: period => period.meta.avg_delay_days },
+    { label: "У виробництві", icon: "InFactoryIcon", tone: "production", value: period => `${formatNumber(period.meta.not_finished_count)} / ${formatNumber(period.inProductionConstructions)}` },
+  ];
+  return <article className="dashboard-timeliness-compare">
+    <h2 className="production-design__eyebrow">Своєчасність виготовлення</h2>
+    <div className="dashboard-timeliness-layout">
+      <div className="dashboard-timeliness-chart">
+      <div className="dashboard-timeliness-bars">
+        {periods.map(({ key, name, values }) => <div key={key} className="dashboard-timeliness-bar">
+          <b>{name}</b>
+          <small><strong>{values ? `${formatNumber(values.meta.orders_count)} / ${formatNumber(values.meta.total_constructions)}` : "—"}</strong><br />зам./констр.</small>
+          <div className={`dashboard-timeliness-bar__track${values?.completed > 0 ? " has-results" : ""}`}
+            style={{ "--delayed-share": `${values?.delayed ?? 0}%` }}>
+            <strong>{values ? formatPercent(values.onTime) : "—"}</strong>
+          </div>
+        </div>)}
+      </div>
+      </div>
+      <div className="dashboard-timeliness-table">
+        <div className="dashboard-timeliness-table__head">
+          <span />{periods.map(({ key, name, dates }) => <div key={key}><b>{name}</b><small>{dates}</small></div>)}
+        </div>
+        {rows.map(({ label, icon, tone, value, count, days }) => <div key={tone} className={`dashboard-timeliness-row is-${tone}`}>
+          <div className="dashboard-timeliness-status">
+            <strong className="dashboard-timeliness-row__label"><span className="dashboard-timeliness-status-icon" aria-hidden="true"><AppIcon name={icon} /></span>{label}</strong>
+            {showChanges && tone !== "production" && <MetricChange points unit="%"
+              current={tone === "on-time" ? current.onTime : current.delayed}
+              previous={tone === "on-time" ? previous.onTime : previous.delayed}
+              lowerIsBetter={tone === "delayed"} label={`Різниця у відсоткових пунктах · ${label}`} />}
+          </div>
+          {periods.map(({ key, name, values }) => values
+            ? <button key={key} type="button" onClick={() => onSelectStatus(label, key === "reference")} aria-label={`${name} · ${label} · ${value(values)}`}>
+              <strong>{value(values)}</strong>
+              <small>{count ? <>{formatNumber(count(values))} зам.{days(values) != null && ` · ${formatDays(days(values))} дн.`}</> : "зам. / констр."}</small>
+            </button>
+            : <span key={key} className="dashboard-timeliness-row__empty">—</span>)}
+        </div>)}
+      </div>
+    </div>
+    {!previous && <small role="status">{status}</small>}
+  </article>;
+}
+
 function ProductionRingCard({
   inTimePercent,
   inTimeCount,
@@ -527,6 +604,7 @@ function ProductionRingCard({
           </span>
 
           {formatPercent(delayedPercent)}
+
         </strong>
 
         <small>{formatNumber(delayedCount)} {t("production_statistics.order")}{averageDelayDays != null && <><br />{t("production_statistics.average")} {formatDays(averageDelayDays)} дн.</>}</small>
@@ -561,14 +639,16 @@ function ProductionRingCard({
   );
 }
 
-function DashboardProfileChart({ months, portfolio, dealerGuid }) {
+function DashboardProfileChart({ months, portfolio, dealerGuid, dealerGroup }) {
   const [rows, setRows] = useState(null);
   const [failed, setFailed] = useState(false);
   useEffect(() => {
+    setRows(null);
+    setFailed(false);
     const controller = new AbortController();
     async function loadMonth({ from, to, label }) {
       const { data } = await axiosInstance.get('/production-unified-analytics/', {
-        params: { date_from: from, date_to: to, ...(portfolio ? { portfolio: 1 } : { contractor_guid: dealerGuid }) },
+        params: { date_from: from, date_to: to, ...(portfolio ? { portfolio: 1, dealer_group: dealerGroup || undefined } : { contractor_guid: dealerGuid }) },
         signal: controller.signal,
         timeout: 60000,
       });
@@ -577,7 +657,7 @@ function DashboardProfileChart({ months, portfolio, dealerGuid }) {
       for (const item of data.profile_systems ?? []) {
         if (!['Вікна 76 мм', 'Двері 76 мм'].includes(resolveProfileSystemGroup(item.profile_system))) continue;
         count += Number(item.total_constructions) || 0;
-        const currency = item.currency || 'грн';
+        const currency = normalizeAnalyticsCurrency(item.currency);
         totals.set(currency, (totals.get(currency) || 0) + (Number(item.total_sum) || 0));
       }
       return { from, label, count, totals };
@@ -595,34 +675,141 @@ function DashboardProfileChart({ months, portfolio, dealerGuid }) {
       if (!controller.signal.aborted) setFailed(true);
     });
     return () => controller.abort();
-  }, [months, portfolio, dealerGuid]);
+  }, [months, portfolio, dealerGuid, dealerGroup]);
 
-  const maxCount = Math.max(1, ...(rows ?? []).map(row => row.count));
-  const maxByCurrency = new Map();
-  for (const row of rows ?? []) {
-    for (const [currency, sum] of row.totals) {
-      maxByCurrency.set(currency, Math.max(1, maxByCurrency.get(currency) ?? 0, sum));
-    }
-  }
+  const currencies = [...new Set(rows?.flatMap(row => [...row.totals.keys()]))];
+  const currency = currencies.find(code => ["грн", "UAH"].includes(code)) || currencies[0];
+  const chartRows = rows?.map(row => ({
+    ...row,
+    amount: row.totals.get(currency) ?? null,
+  }));
+  const peakCount = Math.max(0, ...(chartRows ?? []).map(row => row.count));
+  const peakAmount = Math.max(0, ...(chartRows ?? []).map(row => row.amount ?? 0));
+  const compactAmount = new Intl.NumberFormat("uk-UA", { notation: "compact", maximumFractionDigits: 1 });
+
 
   return <article className="dashboard-profile-chart">
     <div className="production-design__eyebrow">Система 76 мм · {months[0].from.slice(0, 4)}</div>
-    {rows && <div className="dashboard-profile-chart__legend"><span>Конструкції</span><span>Сума</span></div>}
-    {failed ? <small>Не вдалося завантажити дані.</small> : !rows ? <small role="status">Завантажуємо…</small> : <div className="dashboard-profile-chart__columns">{rows.map(row => (
-      <div key={row.from} className={row.count === maxCount && row.count > 0 ? "dashboard-profile-chart__column is-best-month" : "dashboard-profile-chart__column"}>
-        <div className="dashboard-profile-chart__track">
-          <i title={row.label + ' · Конструкції: ' + formatNumber(row.count)} style={{ height: 100 * row.count / maxCount + '%' }} />
-          {[...row.totals].map(([currency, sum]) => <i key={currency} className="dashboard-profile-chart__amount" title={row.label + ' · Сума: ' + formatCurrency(sum, currency)} style={{ height: 100 * sum / maxByCurrency.get(currency) + '%' }} />)}
+    {rows && <div className="dashboard-profile-chart__legend">
+      <span>Конструкції</span>
+      {currency && <span>Сума ({currency})</span>}
+    </div>}
+    {failed ? <small>Не вдалося завантажити дані.</small> : !rows ? <div className="dashboard-profile-placeholder" role="status">Завантажуємо…</div> : (
+      <div className="dashboard-profile-chart__scroll">
+        <div style={{ minWidth: chartRows.length * 39 }}>
+          <ResponsiveContainer width="100%" height={118}>
+            <ComposedChart data={chartRows} margin={{ top: 5, right: 4, bottom: 0, left: 4 }}>
+              <defs>
+                <linearGradient id="profile76-constructions" x1="0" y1="0" x2="0" y2="1">
+                  <stop offset="0%" stopColor="#d0f65e" />
+                  <stop offset="100%" stopColor="#94c91e" />
+                </linearGradient>
+              </defs>
+              <XAxis dataKey="label" interval={0} tickLine={false} tick={{ fontSize: 10, fill: "#cbd3dc" }} axisLine={{ stroke: "#53616d" }} height={18} />
+              <YAxis yAxisId="count" hide domain={[0, max => Math.max(1, max * 1.45)]} />
+              <YAxis yAxisId="amount" hide domain={[0, max => Math.max(1, max * 1.2)]} />
+              {chartRows.filter(row => peakCount > 0 && row.count === peakCount).map(row => (
+                <ReferenceArea key={row.from} x1={row.label} x2={row.label} yAxisId="count" fill="#ffd84a" fillOpacity={0.23} stroke="#ed8b33" strokeOpacity={0.85} />
+              ))}
+              <Tooltip content={({ active, payload }) => {
+                const row = payload?.[0]?.payload;
+                if (!active || !row) return null;
+                return <div className="dashboard-profile-chart__tooltip">
+                  <strong>{row.label}</strong>
+                  <div>{formatNumber(row.count)} конструкцій</div>
+                  {[...row.totals].map(([code, total]) => <div key={code}>{formatCurrency(total, code)}</div>)}
+                </div>;
+              }} />
+              <Bar yAxisId="count" dataKey="count" fill="url(#profile76-constructions)" radius={[5, 5, 4, 4]} maxBarSize={28} isAnimationActive={false}>
+                <LabelList dataKey="count" position="insideTop" fill="#252e13" fontSize={9} formatter={value => value > 0 ? value : ""} />
+              </Bar>
+              {currency && <Line yAxisId="amount" dataKey="amount" stroke="#50c9ec" strokeWidth={2} dot={{ r: 2.5, fill: "#233441", strokeWidth: 1.5 }} isAnimationActive={false}>
+                <LabelList dataKey="amount" content={({ x, y, value }) => {
+                  if (value == null || x == null || y == null) return null;
+                  const label = compactAmount.format(value);
+                  const isPeak = peakAmount > 0 && value === peakAmount;
+                  const width = label.length * 5.5 + 8;
+                  return <g>
+                    {isPeak && <rect x={x - width / 2} y={y - 17} width={width} height={13} rx={3} fill="#19586a" />}
+                    <text x={x} y={y - 7} textAnchor="middle" fill={isPeak ? "#d5f8ff" : "#e1edf4"} fontSize={9} fontWeight={isPeak ? 700 : 400}>{label}</text>
+                  </g>;
+                }} />
+              </Line>}
+            </ComposedChart>
+          </ResponsiveContainer>
         </div>
-        <strong title={row.count === maxCount && row.count > 0 ? "Найбільше конструкцій за рік" : undefined}>{row.label}</strong>
-        <span>{formatNumber(row.count)} констр.</span>
-        <span>{[...row.totals].map(([currency, sum]) => formatCurrency(sum, currency)).join(' · ') || '—'}</span>
       </div>
-    ))}</div>}
+    )}
+
   </article>;
 }
 
-export default function ProductionStatisticsPage({ portfolio = false, allDealers = false, summaryOnly = portfolio, summaryVariant = "classic", summaryPeriod = "month", dashboardPeriod, monthControls, profileMonths }) {
+function getAverageCheckCurrencyRows(meta) {
+    const rows = Array.isArray(meta.currency_totals) && meta.currency_totals.length
+      ? meta.currency_totals
+      : [{ currency: "грн", avg_check: meta.avg_check, total_sum: meta.total_sum, orders_count: meta.orders_count, total_constructions: meta.total_constructions }];
+
+    return rows
+      .map((item) => {
+        const ordersCount = Number(item.orders_count || 0);
+        const avgCheck = item.avg_check !== undefined && item.avg_check !== null
+          ? Number(item.avg_check || 0)
+          : ordersCount
+            ? Number(item.total_sum || 0) / ordersCount
+            : 0;
+
+        return {
+          currency: normalizeAnalyticsCurrency(item.currency),
+          avg_check: avgCheck,
+          avg_construction: Number(item.total_constructions) > 0 ? Number(item.total_sum || 0) / Number(item.total_constructions) : null,
+          orders_count: ordersCount,
+        };
+      })
+      .filter((item) => item.avg_check > 0 || item.orders_count > 0);
+}
+
+function getTurnoverRows(meta) {
+  return meta.currency_totals?.length ? meta.currency_totals : [{ currency: "грн", total_sum: meta.total_sum }];
+}
+
+const averageCheckMetrics = [
+  { key: "avg_check", label: "На замовлення" },
+  { key: "avg_construction", label: "На конструкцію" },
+];
+
+function AverageCheckComparison({ currentRows, previousRows, status }) {
+  const sharedCurrency = currentRows.length === 1 && previousRows.length === 1
+    && currentRows[0].currency === previousRows[0].currency;
+  return <table className="dashboard-average-comparison">
+    <thead><tr>
+      <th scope="col"><span className="sr-only">Період</span></th>
+      {averageCheckMetrics.map(({ key, label }) => <th key={key} scope="col">{label}</th>)}
+    </tr></thead>
+    <tbody>
+      <tr className="dashboard-average-comparison__current">
+        <th scope="row">Основний</th>
+        {averageCheckMetrics.map(({ key }) => <td key={key}>
+          {currentRows.length ? currentRows.map(row => <div key={row.currency}>
+            {row[key] == null ? "—" : formatCurrency(row[key], row.currency)}
+          </div>) : "—"}
+        </td>)}
+      </tr>
+      <tr>
+        <th scope="row">Попередній</th>
+        {previousRows.length ? averageCheckMetrics.map(({ key, label }) => <td key={key}>
+          {previousRows.map(row => <div className="dashboard-average-comparison__previous" key={row.currency}>
+            <b>{row[key] == null ? "—" : sharedCurrency ? <>
+              {formatNumber(row[key])}<span className="sr-only"> {row.currency}</span>
+            </> : formatCurrency(row[key], row.currency)}</b>
+            <MetricChange current={currentRows.find(current => current.currency === row.currency)?.[key]} previous={row[key]} label={`Зміна середнього чека · ${label.toLowerCase()}`} />
+          </div>)}
+        </td>) : <td colSpan={2}><small role="status">{status || "—"}</small></td>}
+      </tr>
+    </tbody>
+  </table>;
+}
+
+export default function ProductionStatisticsPage({ portfolio = false, allDealers = false, summaryOnly = portfolio, summaryVariant = "classic", summaryPeriod = "month", dashboardPeriod, monthControls, compactPeriodToolbar = false, comparisonPeriod: dashboardComparisonPeriod, profileMonths }) {
   const { t, i18n } = useTranslation();
   const getProductionStatusLabel = (status) => {
     const key = {
@@ -635,17 +822,20 @@ export default function ProductionStatisticsPage({ portfolio = false, allDealers
   };
   const [queryParams] = useSearchParams();
   const now = new Date();
+  const today = new Intl.DateTimeFormat("sv-SE", { timeZone: "Europe/Kiev" }).format(now);
   const monthStart = new Date(now.getFullYear(), now.getMonth(), 1);
   const monthEnd = new Date(now.getFullYear(), now.getMonth() + 1, 0);
 
   const { dealerGuid, setDealerGuid, isAdmin, isLoading: dealerContextLoading } =
     useDealerContext({ defaultAll: portfolio, allowGroups: true });
+  const { role } = useAuthGetRole();
   const dealerGroup = portfolio ? "" : dealerGroupForSelection(dealerGuid) || "";
   const aggregateDealers = portfolio || (isAdmin && isAggregateDealerSelection(dealerGuid));
   const loadDealerDetails = !summaryOnly;
   const [savedPeriod] = useState(() => readOrderReportPeriod());
   const initialFrom = dashboardPeriod?.from || (summaryOnly ? savedPeriod?.dateFrom || formatDateInput(summaryPeriod === "year" ? new Date(now.getFullYear(), 0, 1) : monthStart) : queryParams.get("date_from") || savedPeriod?.dateFrom || formatDateInput(monthStart));
-  const initialTo = dashboardPeriod?.to || (summaryOnly ? savedPeriod?.dateTo || formatDateInput(summaryPeriod === "year" ? new Date(now.getFullYear(), 11, 31) : monthEnd) : queryParams.get("date_to") || savedPeriod?.dateTo || formatDateInput(monthEnd));
+  const requestedTo = dashboardPeriod?.to || (summaryOnly ? savedPeriod?.dateTo || formatDateInput(summaryPeriod === "year" ? new Date(now.getFullYear(), 11, 31) : monthEnd) : queryParams.get("date_to") || savedPeriod?.dateTo || today);
+  const initialTo = !summaryOnly && requestedTo > today ? today : requestedTo;
   const requestedDealerGuid = queryParams.get("contractor_guid") || "";
   const pageRootRef = useRef(null);
   const orderDetailsRef = useRef(null);
@@ -659,7 +849,9 @@ export default function ProductionStatisticsPage({ portfolio = false, allDealers
   const [comparisonData, setComparisonData] = useState(null);
   const [selectedAbc, setSelectedAbc] = useState("all");
   const [selectedStatus, setSelectedStatus] = useState("all");
+  const [detailsComparisonFrom, setDetailsComparisonFrom] = useState(null);
   const [showOrderDetails, setShowOrderDetails] = useState(false);
+  const [pdfOrder, setPdfOrder] = useState(null);
   const [activeConstructionCategory, setActiveConstructionCategory] = useState(null);
   const [activeConstructionSubCategory, setActiveConstructionSubCategory] =
     useState(null);
@@ -806,8 +998,55 @@ export default function ProductionStatisticsPage({ portfolio = false, allDealers
     };
   }, [aggregateDealers, dealerGroup, dealerContextLoading, dealerGuid, isAdmin, loadDealerDetails, portfolio, searchParams, t]);
 
+  const canCompareMonths = role === "admin";
+  const [analyticsComparison, setAnalyticsComparison] = useState(() => queryParams.get("compare_from") && queryParams.get("compare_to") ? { from: queryParams.get("compare_from"), to: queryParams.get("compare_to") } : queryParams.get("compare_month") || "");
+  const [appliedAnalyticsComparison, setAppliedAnalyticsComparison] = useState(analyticsComparison);
+  const comparisonPeriod = canCompareMonths
+    ? (summaryOnly ? dashboardComparisonPeriod : getDashboardComparisonPeriod(appliedAnalyticsComparison, searchParams.from, today, searchParams.to))
+    : null;
+  const comparisonFrom = comparisonPeriod?.from;
+  const comparisonTo = comparisonPeriod?.to;
+  const [monthlyComparison, setMonthlyComparison] = useState(null);
+
+  useEffect(() => {
+    if (!comparisonFrom || !comparisonTo || dealerContextLoading || (!aggregateDealers && !dealerGuid)) return;
+    const controller = new AbortController();
+    setMonthlyComparison(null);
+    axiosInstance.get("/production-timeliness/", {
+      params: {
+        date_from: comparisonFrom,
+        date_to: comparisonTo,
+        ...(aggregateDealers ? { portfolio: 1, dealer_group: dealerGroup || undefined } : { contractor_guid: dealerGuid }),
+      },
+      signal: controller.signal,
+      timeout: 60000,
+    }).then(({ data }) => {
+      if (!controller.signal.aborted) setMonthlyComparison({ from: comparisonFrom, to: comparisonTo, data });
+    }).catch(() => {
+      if (!controller.signal.aborted) setMonthlyComparison({ from: comparisonFrom, to: comparisonTo, error: true });
+    });
+    return () => controller.abort();
+  }, [comparisonFrom, comparisonTo, aggregateDealers, dealerGroup, dealerGuid, dealerContextLoading]);
+
+  const comparisonResult = monthlyComparison?.from === comparisonFrom && monthlyComparison?.to === comparisonTo ? monthlyComparison : null;
+  const comparisonMeta = comparisonResult?.data?.meta;
+  const comparisonCompleted = Number(comparisonMeta?.in_time_count || 0) + Number(comparisonMeta?.delayed_count || 0);
+  const comparisonOnTimeDays = (comparisonResult?.data?.orders ?? [])
+    .filter(order => order.production_status === "Вчасно")
+    .map(order => calculateDaysBetween(order.order_date, order.ready_production_max))
+    .filter(days => days !== null);
+  const comparisonAverageDays = comparisonOnTimeDays.length
+    ? comparisonOnTimeDays.reduce((sum, days) => sum + days, 0) / comparisonOnTimeDays.length
+    : null;
+  const comparisonDelayedPercent = comparisonCompleted ? 100 * comparisonMeta.delayed_count / comparisonCompleted : 0;
+  const comparisonLabel = comparisonFrom && `${formatDate(comparisonFrom, i18n.language)}–${formatDate(comparisonTo, i18n.language)}`;
+  const currentLabel = `${formatDate(searchParams.from, i18n.language)}–${formatDate(searchParams.to, i18n.language)}`;
+  const comparisonStatus = comparisonResult?.error ? "Не вдалося завантажити порівняння."
+    : !comparisonMeta ? "Завантажуємо порівняння…" : "За період порівняння даних немає.";
+
   const summary = dashboardData?.summary || [];
   const orders = dashboardData?.orders || [];
+  const showDealer = dashboardData?.show_dealer === true;
   const notFinishedConstructions = orders.reduce((total, order) => (
     order.production_status === "У виробництві" ? total + (Number(order.constructions_count) || 0) : total
   ), 0);
@@ -815,29 +1054,7 @@ export default function ProductionStatisticsPage({ portfolio = false, allDealers
   const completedTopOrdersCount = Number(meta.in_time_count || 0) + Number(meta.delayed_count || 0);
   const topInTimePercent = completedTopOrdersCount > 0 ? (Number(meta.in_time_count || 0) / completedTopOrdersCount) * 100 : 0;
   const topDelayedPercent = completedTopOrdersCount > 0 ? (Number(meta.delayed_count || 0) / completedTopOrdersCount) * 100 : 0;
-  const averageCheckCurrencyRows = useMemo(() => {
-    const rows = Array.isArray(meta.currency_totals) && meta.currency_totals.length
-      ? meta.currency_totals
-      : [{ currency: "грн", avg_check: meta.avg_check, total_sum: meta.total_sum, orders_count: meta.orders_count, total_constructions: meta.total_constructions }];
-
-    return rows
-      .map((item) => {
-        const ordersCount = Number(item.orders_count || 0);
-        const avgCheck = item.avg_check !== undefined && item.avg_check !== null
-          ? Number(item.avg_check || 0)
-          : ordersCount
-            ? Number(item.total_sum || 0) / ordersCount
-            : 0;
-
-        return {
-          currency: normalizeAnalyticsCurrency(item.currency),
-          avg_check: avgCheck,
-          avg_construction: Number(item.total_constructions) > 0 ? Number(item.total_sum || 0) / Number(item.total_constructions) : null,
-          orders_count: ordersCount,
-        };
-      })
-      .filter((item) => item.avg_check > 0 || item.orders_count > 0);
-  }, [meta.avg_check, meta.currency_totals, meta.orders_count, meta.total_sum, meta.total_constructions]);
+  const averageCheckCurrencyRows = getAverageCheckCurrencyRows(meta);
 
   const profileSystems = unifiedData?.profile_systems || [];
   const furniture = unifiedData?.furniture || [];
@@ -866,13 +1083,18 @@ export default function ProductionStatisticsPage({ portfolio = false, allDealers
 
   const isMoneyAnalyticsMetric = activeAnalyticsMetric === "total_sum" || activeAnalyticsMetric === "avg_check";
 
+  const showingComparisonDetails = Boolean(comparisonFrom && detailsComparisonFrom === comparisonFrom && comparisonResult?.data);
+  const detailsOrders = showingComparisonDetails ? comparisonResult.data.orders ?? [] : orders;
+  const detailsSummary = showingComparisonDetails ? comparisonResult.data.summary ?? [] : summary;
+  const detailsShowDealer = showingComparisonDetails ? comparisonResult.data.show_dealer === true : showDealer;
+
   const abcTabs = useMemo(() => {
-    const present = Array.from(new Set(summary.map((item) => item.abc).filter(Boolean)));
+    const present = Array.from(new Set(detailsSummary.map((item) => item.abc).filter(Boolean)));
     return ["all", ...present];
-  }, [summary]);
+  }, [detailsSummary]);
 
   const filteredOrders = useMemo(() => {
-    return orders.filter((order) => {
+    return detailsOrders.filter((order) => {
       const abcMatch = selectedAbc === "all" || order.abc === selectedAbc;
       const statusMatch =
         selectedStatus === "all" || order.production_status === selectedStatus;
@@ -881,7 +1103,7 @@ export default function ProductionStatisticsPage({ portfolio = false, allDealers
       ...order,
       production_days: calculateDaysBetween(order.order_date, order.ready_production_max),
     }));
-  }, [orders, selectedAbc, selectedStatus]);
+  }, [detailsOrders, selectedAbc, selectedStatus]);
 
   const chartData = useMemo(() => {
     return summary.map((item) => ({
@@ -1491,7 +1713,15 @@ export default function ProductionStatisticsPage({ portfolio = false, allDealers
     setSearchParams({ ...dateInputs });
   };
 
-  const handleRingStatusClick = (statusLabel) => {
+  const handleGenerate = () => {
+    if (!dateInputs.from || !dateInputs.to || dateInputs.from > dateInputs.to) return;
+    if (canCompareMonths && analyticsComparison && !getDashboardComparisonPeriod(analyticsComparison, dateInputs.from, today, dateInputs.to)) return;
+    setAppliedAnalyticsComparison(canCompareMonths ? analyticsComparison : "");
+    handleSearch();
+  };
+
+  const handleRingStatusClick = (statusLabel, isComparison = false) => {
+    setDetailsComparisonFrom(isComparison === true ? comparisonFrom : null);
     setSelectedAbc("all");
     setSelectedStatus(statusLabel);
     setShowOrderDetails(true);
@@ -1510,6 +1740,7 @@ export default function ProductionStatisticsPage({ portfolio = false, allDealers
       return;
     }
 
+    setDetailsComparisonFrom(null);
     setSelectedAbc(abc);
     setSelectedStatus(statusLabel);
     setShowOrderDetails(true);
@@ -1521,6 +1752,17 @@ export default function ProductionStatisticsPage({ portfolio = false, allDealers
       });
     });
   };
+
+  const renderOrderPdfLink = (order) => order.order_id ? (
+    <button
+      type="button"
+      className="production-design__order-pdf-link"
+      aria-label={`PDF — ${order.order_number}`}
+      onClick={() => setPdfOrder(order)}
+    >
+      {order.order_number}
+    </button>
+  ) : <strong>{order.order_number}</strong>;
 
   const hasData = summary.length > 0 || orders.length > 0;
 
@@ -1547,10 +1789,60 @@ export default function ProductionStatisticsPage({ portfolio = false, allDealers
   };
 
   const analyticsLink = (
-    <Link className="production-design__analytics-link" to="/statistics">
+    <Link className="production-design__analytics-link" to={{
+      pathname: "/statistics",
+      search: new URLSearchParams({
+        date_from: searchParams.from,
+        date_to: searchParams.to,
+        ...(comparisonFrom ? { compare_from: comparisonFrom, compare_to: comparisonTo } : {}),
+      }).toString(),
+    }}>
             {t("production_statistics.open_analytics", { defaultValue: "\u041f\u0435\u0440\u0435\u0439\u0442\u0438 \u0434\u043e \u0430\u043d\u0430\u043b\u0456\u0442\u0438\u043a\u0438" })}
           </Link>
   );
+
+  const mainPeriodCaption = comparisonPeriod && <div className="dashboard-amount-period">Основний</div>;
+  const comparisonPeriodCaption = <div className="dashboard-amount-period">Попередній</div>;
+  const averageComparison = comparisonPeriod && <>
+    {comparisonPeriodCaption}
+    <div className="dashboard-comparison-metric">
+              {comparisonMeta?.orders_count > 0 ? <>
+                <strong className="production-design__average-value production-design__average-value--currencies">
+                  <span>{getAverageCheckCurrencyRows(comparisonMeta).map(item => <b key={item.currency}>{formatNumber(item.avg_check)} / {item.avg_construction == null ? "—" : formatNumber(item.avg_construction)} {item.currency}
+                    <MetricChange current={averageCheckCurrencyRows.find(row => normalizeAnalyticsCurrency(row.currency) === normalizeAnalyticsCurrency(item.currency))?.avg_check} previous={item.avg_check} label="Зміна середнього чека на замовлення" />
+                    <MetricChange current={averageCheckCurrencyRows.find(row => normalizeAnalyticsCurrency(row.currency) === normalizeAnalyticsCurrency(item.currency))?.avg_construction} previous={item.avg_construction} label="Зміна середнього чека на конструкцію" />
+                  </b>)}</span>
+                </strong>
+              </> : <small role="status">{comparisonStatus}</small>}
+            </div>
+  </>;
+  const currentTurnoverRows = getTurnoverRows(meta);
+  const previousTurnoverRows = comparisonPeriod && comparisonMeta?.orders_count > 0 ? getTurnoverRows(comparisonMeta) : [];
+  const turnoverComparison = comparisonPeriod && <>
+    {comparisonPeriodCaption}
+    <div className="dashboard-turnover-comparison">
+                {previousTurnoverRows.length ? previousTurnoverRows.map(item => <div key={item.currency} className="dashboard-reference-strip">
+                  <b>{formatCurrency(item.total_sum, item.currency)}</b>
+                  <MetricChange
+                    current={currentTurnoverRows.find(row => normalizeAnalyticsCurrency(row.currency) === normalizeAnalyticsCurrency(item.currency))?.total_sum}
+                    previous={item.total_sum} label={`Зміна обороту · ${item.currency}`} />
+                </div>) : <small role="status">{comparisonStatus}</small>}
+              </div>
+  </>;
+  const turnoverChanges = previousTurnoverRows.flatMap(previous => {
+    const currency = normalizeAnalyticsCurrency(previous.currency);
+    const current = currentTurnoverRows.find(row => normalizeAnalyticsCurrency(row.currency) === currency);
+    if (current?.total_sum == null || previous.total_sum == null) return [];
+    const change = Number(current.total_sum) - Number(previous.total_sum);
+    return Number.isFinite(change) ? [{ currency, change }] : [];
+  });
+  const turnoverSummary = turnoverChanges.length ? <div className="dashboard-turnover-summary">
+    {turnoverChanges.map(({ currency, change }) => <div key={currency}>
+      {change === 0 ? `Оборот у ${currency} без змін` : <>
+        Оборот {change < 0 ? "зменшився" : "зріс"} на <b>{formatCurrency(Math.abs(change), currency)}</b>
+      </>}
+    </div>)}
+  </div> : t("production_statistics.turnover_hint");
 
   return (
     <main ref={pageRootRef} className={`production-design ${isDarkTheme ? "is-dark" : "is-light"}`}>
@@ -1563,16 +1855,22 @@ export default function ProductionStatisticsPage({ portfolio = false, allDealers
         {summaryOnly && <div className="dashboard-summary-actions">
           {monthControls}
           {analyticsLink}
+          {!compactPeriodToolbar && dashboardPeriod && comparisonPeriod && <div className="dashboard-summary-period">
+            {t("production_statistics.for_period")}{" "}
+            <b>{formatDate(searchParams.from, i18n.language)}–{formatDate(searchParams.to, i18n.language)}</b>
+          </div>}
         </div>}
-        {!summaryOnly && <div className="production-design__filters">
-          <div className="production-design__filters-stack">
-            {isAdmin && !portfolio ? <div className="production-design__dealer"><span>{t("production_statistics.dealer")}</span><DealerSelectWithAll showGroupFilter unifiedGroupSelection group={dealerGroup} value={dealerGroup ? "__ALL__" : dealerGuid} onChange={setDealerGuid} /></div> : null}
-            {!summaryOnly && <div className="production-design__date-range">
-              <label><span>{t("production_statistics.from")}</span><input type="date" value={dateInputs.from} onChange={(event) => setDateInputs((prev) => ({ ...prev, from: event.target.value }))} /></label>
-              <label><span>{t("production_statistics.to")}</span><input type="date" value={dateInputs.to} onChange={(event) => setDateInputs((prev) => ({ ...prev, to: event.target.value }))} /></label>
-            </div>}
-          </div>
-          {!summaryOnly && <button type="button" onClick={handleSearch} disabled={loading || (!portfolio && isAdmin && !dealerGuid)}><AppIcon name="AnalyticsSearchIcon" className="w-[20px] h-[20px]" />{loading ? t("production_statistics.generating") : t("production_statistics.generate")}</button>}
+        {!summaryOnly && <div className="production-design__statistics-controls">
+          {isAdmin && !portfolio && <div className="production-design__filters"><div className="production-design__filters-stack"><div className="production-design__dealer"><span>{t("production_statistics.dealer")}</span><DealerSelectWithAll showGroupFilter unifiedGroupSelection group={dealerGroup} value={dealerGroup ? "__ALL__" : dealerGuid} onChange={setDealerGuid} /></div></div></div>}
+          <DashboardPeriodPicker
+            draftPeriod={dateInputs} setDraftPeriod={setDateInputs}
+            draftComparison={canCompareMonths ? analyticsComparison : ""}
+            setDraftComparison={setAnalyticsComparison}
+            dateFrom={searchParams.from} dateTo={searchParams.to} today={today}
+            comparisonPeriod={comparisonPeriod} allowComparison={canCompareMonths}
+            disabled={loading || (!portfolio && isAdmin && !dealerGuid)}
+            onApply={handleGenerate}
+          />
         </div>}
       </section>
 
@@ -1587,19 +1885,32 @@ export default function ProductionStatisticsPage({ portfolio = false, allDealers
       ) : null}
 
       {!error && !loading && (hasData || (aggregateDealers && dashboardData)) ? <>
-        {summaryVariant === "v2" ? <DashboardV2Metrics meta={meta} averageRows={averageCheckCurrencyRows} period={`${formatDate(searchParams.from, i18n.language)} — ${formatDate(searchParams.to, i18n.language)}`} inTimePercent={topInTimePercent} delayedPercent={topDelayedPercent} averageProductionDays={inTimeProductionDays.overallAverage} onSelectStatus={handleRingStatusClick} /> : <section className={profileMonths ? "production-design__kpi dashboard-kpi-with-profile" : "production-design__kpi"}>
+        {summaryVariant === "v2" ? <DashboardV2Metrics meta={meta} averageRows={averageCheckCurrencyRows} mainPeriodCaption={mainPeriodCaption} averageComparison={averageComparison} turnoverComparison={turnoverComparison} period={`${formatDate(searchParams.from, i18n.language)} — ${formatDate(searchParams.to, i18n.language)}`} inTimePercent={topInTimePercent} delayedPercent={topDelayedPercent} averageProductionDays={inTimeProductionDays.overallAverage} onSelectStatus={handleRingStatusClick} /> : <section className={`production-design__kpi${profileMonths ? " dashboard-kpi-with-profile" : ""}${comparisonPeriod ? " dashboard-kpi-comparing" : ""}`}>
           <article className="production-design__average-card">
-            <div className="production-design__eyebrow">{t("production_statistics.average_check")}</div>
+            <div className="production-design__eyebrow dashboard-finance-heading dashboard-finance-heading--average">
+              {comparisonPeriod && <span aria-hidden="true"><AppIcon name="money" /></span>}
+              {t("production_statistics.average_check")}
+            </div>
+            {comparisonPeriod ? <AverageCheckComparison
+              currentRows={averageCheckCurrencyRows}
+              previousRows={comparisonMeta?.orders_count > 0 ? getAverageCheckCurrencyRows(comparisonMeta) : []}
+              status={comparisonStatus}
+            /> : <>
             <strong className="production-design__average-value production-design__average-value--currencies">
               <AppIcon name="money" className="w-[30px] h-[27px] color-[#B4D947] mt-1.5 mr-2" />
               <span>
                 {averageCheckCurrencyRows.map((item) => (
-                  <b key={item.currency}>{formatNumber(item.avg_check)} / {item.avg_construction == null ? "—" : formatNumber(item.avg_construction)} {item.currency}</b>
+                  <b key={item.currency}>
+                    {formatNumber(item.avg_check)}
+                    {" / "}{item.avg_construction == null ? "—" : formatNumber(item.avg_construction)} {item.currency}
+                    
+                  </b>
                 ))}
               </span>
             </strong>
             <small>На замовлення / на конструкцію</small>
-            <div className="production-design__period"><AppIcon name="CalendarIcon" className="w-[30px] h-[27px]" /><span>{t("production_statistics.for_period")}<b>{formatDate(searchParams.from, i18n.language)} - {formatDate(searchParams.to, i18n.language)}</b></span></div>
+            </>}
+            {!(summaryOnly && dashboardPeriod && comparisonPeriod) && <div className="production-design__period"><AppIcon name="CalendarIcon" className="w-[30px] h-[27px]" /><span>{t("production_statistics.for_period")}<b>{formatDate(searchParams.from, i18n.language)} - {formatDate(searchParams.to, i18n.language)}</b></span></div>}
             <div className="production-design__counts">
   <span className="production-design__count-item">
     <small>{t("production_statistics.orders")}</small>
@@ -1611,6 +1922,9 @@ export default function ProductionStatisticsPage({ portfolio = false, allDealers
       />
       <b>{formatNumber(meta.orders_count)}</b>
     </div>
+    {comparisonMeta?.orders_count != null && <span className="dashboard-reference-strip">
+      <MetricChange showPrevious current={meta.orders_count} previous={comparisonMeta.orders_count} label="Зміна кількості" />
+    </span>}
   </span>
 
   <span className="production-design__count-item">
@@ -1623,6 +1937,9 @@ export default function ProductionStatisticsPage({ portfolio = false, allDealers
       />
       <b>{formatNumber(meta.total_constructions)}</b>
     </div>
+    {comparisonMeta?.total_constructions != null && <span className="dashboard-reference-strip">
+      <MetricChange showPrevious current={meta.total_constructions} previous={comparisonMeta.total_constructions} label="Зміна кількості" />
+    </span>}
   </span>
   <span className="production-design__count-item">
     <small>Допів</small>
@@ -1630,13 +1947,47 @@ export default function ProductionStatisticsPage({ portfolio = false, allDealers
       <FaBoxOpen aria-hidden="true" />
       <b>{meta.total_additional_items == null ? "—" : meta.total_additional_items.toLocaleString("uk-UA", { maximumFractionDigits: 3 })}</b>
     </div>
+    {comparisonMeta?.total_additional_items != null && <span className="dashboard-reference-strip">
+      <MetricChange showPrevious current={meta.total_additional_items} previous={comparisonMeta.total_additional_items} label="Зміна кількості" />
+    </span>}
   </span>
 </div>
           </article>
-          <ProductionRingCard inTimePercent={topInTimePercent} inTimeCount={meta.in_time_count} averageProductionDays={inTimeProductionDays.overallAverage} delayedPercent={topDelayedPercent} delayedCount={meta.delayed_count} averageDelayDays={dashboardPeriod ? meta.avg_delay_days : null} notFinishedCount={meta.not_finished_count} totalOrders={meta.orders_count} totalConstructions={meta.total_constructions} notFinishedConstructions={notFinishedConstructions} onSelectStatus={handleRingStatusClick} />
+          {comparisonPeriod ? <TimelinessComparison
+            currentLabel={currentLabel}
+            previousLabel={comparisonLabel}
+            current={{ meta, inProductionConstructions: notFinishedConstructions, onTime: topInTimePercent, delayed: topDelayedPercent, completed: completedTopOrdersCount, days: inTimeProductionDays.overallAverage }}
+            previous={comparisonMeta?.orders_count > 0 ? {
+              meta: comparisonMeta,
+              inProductionConstructions: (comparisonResult.data.orders ?? []).reduce(
+                (sum, order) => order.production_status === "У виробництві" ? sum + (Number(order.constructions_count) || 0) : sum, 0
+              ),
+              onTime: comparisonCompleted ? 100 - comparisonDelayedPercent : 0,
+              delayed: comparisonDelayedPercent,
+              completed: comparisonCompleted,
+              days: comparisonAverageDays,
+            } : null}
+            status={comparisonStatus}
+            onSelectStatus={handleRingStatusClick}
+          /> : <ProductionRingCard
+                inTimePercent={topInTimePercent} inTimeCount={meta.in_time_count} averageProductionDays={inTimeProductionDays.overallAverage} delayedPercent={topDelayedPercent} delayedCount={meta.delayed_count} averageDelayDays={dashboardPeriod ? meta.avg_delay_days : null} notFinishedCount={meta.not_finished_count} totalOrders={meta.orders_count} totalConstructions={meta.total_constructions} notFinishedConstructions={notFinishedConstructions} onSelectStatus={handleRingStatusClick} />}
+
           <div className="production-design__summary-stack">
-            <article><div className="production-design__eyebrow">{t("production_statistics.turnover")}</div><strong className="production-design__currency-total"><AppIcon name="money" className="w-[30px] h-[27px] color-[#9FD3FF]" /><span>{(meta.currency_totals?.length ? meta.currency_totals : [{ currency: "грн", total_sum: meta.total_sum }]).map((item) => <b key={item.currency}>{formatCurrency(item.total_sum, item.currency)}</b>)}</span></strong><span>{t("production_statistics.turnover_hint")}</span></article>
-            {profileMonths && <DashboardProfileChart months={profileMonths} portfolio={aggregateDealers} dealerGuid={aggregateDealers ? undefined : dealerGuid} />}
+            <article className="dashboard-turnover-card">
+              <div className="production-design__eyebrow dashboard-finance-heading dashboard-finance-heading--turnover">
+                {comparisonPeriod && <span aria-hidden="true"><AppIcon name="money" /></span>}
+                {t("production_statistics.turnover")}
+              </div>
+              <div className="dashboard-turnover-current">
+                {mainPeriodCaption}
+                <strong className="production-design__currency-total">
+                <span>{currentTurnoverRows.map(item => <b key={item.currency}>{formatCurrency(item.total_sum, item.currency)}</b>)}</span>
+                </strong>
+              </div>
+              {turnoverComparison && <div className="dashboard-turnover-previous">{turnoverComparison}</div>}
+              {typeof turnoverSummary === "string" ? <span>{turnoverSummary}</span> : turnoverSummary}
+            </article>
+            {profileMonths && <DashboardProfileChart dealerGroup={dealerGroup} months={profileMonths} portfolio={aggregateDealers} dealerGuid={aggregateDealers ? undefined : dealerGuid} />}
             {!profileMonths && <article><div className="production-design__eyebrow">{t("production_statistics.average_delay")}</div><strong><AppIcon name="AverageWaitingIcon" className="w-[33px] h-[30px]" />{formatDays(meta.avg_delay_days)} дн.</strong><span>{t("production_statistics.max_delay", { days: formatDays(meta.max_delay_days) })}</span></article>}
           </div>
 
@@ -1943,19 +2294,19 @@ export default function ProductionStatisticsPage({ portfolio = false, allDealers
         </> : null}
 
         {showOrderDetails ? <section ref={orderDetailsRef} className="production-design__panel production-design__orders">
-          <button type="button" onClick={() => setShowOrderDetails(false)} aria-label={t("production_statistics.close_details")}>×</button>
-          <div className="production-design__panel-heading"><div><div className="production-design__eyebrow">Order details</div><h2>{t("production_statistics.order_details")}</h2><p className="production-design__orders-caption">{t("production_statistics.opened_for", { scope: selectedAbc === "all" ? t("production_statistics.all_classes") : t("production_statistics.class_scope", { value: selectedAbc }), status: selectedStatus === "all" ? t("production_statistics.all_statuses") : getProductionStatusLabel(selectedStatus).toLowerCase() })}</p></div></div>
+          <button type="button" className="production-design__orders-close" onClick={() => setShowOrderDetails(false)} aria-label={t("production_statistics.close_details")}>×</button>
+          <div className="production-design__panel-heading"><div><div className="production-design__eyebrow">Order details</div><h2>{t("production_statistics.order_details")}{comparisonPeriod && ` · ${showingComparisonDetails ? comparisonLabel : currentLabel}`}</h2><p className="production-design__orders-caption">{t("production_statistics.opened_for", { scope: selectedAbc === "all" ? t("production_statistics.all_classes") : t("production_statistics.class_scope", { value: selectedAbc }), status: selectedStatus === "all" ? t("production_statistics.all_statuses") : getProductionStatusLabel(selectedStatus).toLowerCase() })}</p></div></div>
           <div className="production-design__order-filters">
             <div>{abcTabs.map((tab) => <button key={tab} type="button" className={selectedAbc === tab ? "is-active" : ""} onClick={() => setSelectedAbc(tab)}>{tab === "all" ? t("production_statistics.all_abc") : t("production_statistics.class", { value: tab })}</button>)}</div>
             <div>{Object.entries(STATUS_LABELS).map(([key, label]) => <button key={key} type="button" className={selectedStatus === key ? "is-active" : ""} onClick={() => setSelectedStatus(key)}>{getProductionStatusLabel(label)}</button>)}</div>
           </div>
-          <table><thead><tr><th>ABC</th><th>{t("production_statistics.orders")}</th><th>{t("production_statistics.date")}</th><th>{t("production_statistics.plan")}</th><th>{t("production_statistics.fact")}</th><th>{t("production_statistics.status")}</th><th>{t("production_statistics.delay")}</th><th>{t("production_statistics.sum")}</th></tr></thead><tbody>{filteredOrders.length ? filteredOrders.map((order) => <tr key={order.order_id || order.order_number}><td><b className="production-design__abc-pill">{order.abc}</b></td><td><strong>{order.order_number}</strong><small>{order.client_order_number || ""}</small></td><td>{formatDate(order.order_date, i18n.language)}</td><td>{formatDate(order.planned_production_date, i18n.language)}</td><td>{formatDate(order.ready_production_max, i18n.language)}</td><td><div className="production-design__status-stack"><span className={`production-design__status production-design__status--${order.production_status === "Вчасно" ? "good" : order.production_status === "Запізнення" ? "late" : "idle"}`}>{getProductionStatusLabel(order.production_status)}</span>{order.production_status === "Вчасно" && order.production_days !== null ? <small className="production-design__status-caption">{t("production_statistics.made_in", { days: formatDays(order.production_days) })}</small> : null}</div></td><td>{order.delay_bucket || "—"}</td><td>{formatCurrency(order.order_sum, order.currency)}</td></tr>) : <tr><td colSpan="8" className="production-design__orders-empty">{t("production_statistics.orders_empty")}</td></tr>}</tbody></table>
+          <table><thead><tr><th>ABC</th><th>{t("production_statistics.orders")}</th>{detailsShowDealer && <th>{t("production_statistics.dealer", { defaultValue: "Дилер" })}</th>}<th>{t("production_statistics.date")}</th><th>{t("production_statistics.plan")}</th><th>{t("production_statistics.fact")}</th><th>{t("production_statistics.status")}</th><th>{t("production_statistics.delay")}</th><th>{t("production_statistics.sum")}</th></tr></thead><tbody>{filteredOrders.length ? filteredOrders.map((order) => <tr key={order.order_id || order.order_number}><td><b className="production-design__abc-pill">{order.abc}</b></td><td>{renderOrderPdfLink(order)}<small>{order.client_order_number || ""}</small></td>{detailsShowDealer && <td>{order.dealer_name || "—"}</td>}<td>{formatDate(order.order_date, i18n.language)}</td><td>{formatDate(order.planned_production_date, i18n.language)}</td><td>{formatDate(order.ready_production_max, i18n.language)}</td><td><div className="production-design__status-stack"><span className={`production-design__status production-design__status--${order.production_status === "Вчасно" ? "good" : order.production_status === "Запізнення" ? "late" : "idle"}`}>{getProductionStatusLabel(order.production_status)}</span>{order.production_status === "Вчасно" && order.production_days !== null ? <small className="production-design__status-caption">{t("production_statistics.made_in", { days: formatDays(order.production_days) })}</small> : null}</div></td><td>{order.delay_bucket || "—"}</td><td>{formatCurrency(order.order_sum, order.currency)}</td></tr>) : <tr><td colSpan={detailsShowDealer ? 9 : 8} className="production-design__orders-empty">{t("production_statistics.orders_empty")}</td></tr>}</tbody></table>
           <div className="production-design__orders-mobile-list">
             {filteredOrders.length ? filteredOrders.map((order) => <article key={`mobile-${order.order_id || order.order_number}`} className="production-design__order-card">
               <div className="production-design__order-card-head">
                 <b className="production-design__abc-pill">{order.abc}</b>
                 <div>
-                  <strong>{order.order_number}</strong>
+                  {renderOrderPdfLink(order)}
                   {order.client_order_number ? <small>{order.client_order_number}</small> : null}
                 </div>
                 <div className="production-design__status-stack">
@@ -1964,6 +2315,7 @@ export default function ProductionStatisticsPage({ portfolio = false, allDealers
                 </div>
               </div>
               <div className="production-design__order-card-grid">
+                {detailsShowDealer && <div className="is-wide"><span>{t("production_statistics.dealer", { defaultValue: "Дилер" })}</span><strong>{order.dealer_name || "—"}</strong></div>}
                 <div><span>{t("production_statistics.date")}</span><strong>{formatDate(order.order_date, i18n.language)}</strong></div>
                 <div><span>{t("production_statistics.plan")}</span><strong>{formatDate(order.planned_production_date, i18n.language)}</strong></div>
                 <div><span>{t("production_statistics.fact")}</span><strong>{formatDate(order.ready_production_max, i18n.language)}</strong></div>
@@ -1973,6 +2325,18 @@ export default function ProductionStatisticsPage({ portfolio = false, allDealers
             </article>) : <div className="production-design__orders-empty production-design__orders-empty--mobile">{t("production_statistics.orders_empty")}</div>}
           </div>
         </section> : null}
+        {pdfOrder && (
+          <OrderFilesModal
+            key={pdfOrder.order_id}
+            orderGuid={pdfOrder.order_id}
+            orderNumber={pdfOrder.order_number}
+            orderAmount={pdfOrder.order_sum}
+            orderCurrency={pdfOrder.currency}
+            autoOpenPdf
+            hideZkzFiles
+            onClose={() => setPdfOrder(null)}
+          />
+        )}
         {(showOrderDetails || Boolean(activeConstructionGroup)) ? <button type="button" className="production-design__return-button" onClick={handleScrollToTop} aria-label={t("production_statistics.return_up", { defaultValue: "\u041d\u0430\u0433\u043e\u0440\u0443" })}><span>↑</span></button> : null}
       </> : null}
     </main>

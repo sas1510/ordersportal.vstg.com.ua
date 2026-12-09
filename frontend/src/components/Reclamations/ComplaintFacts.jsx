@@ -1,3 +1,4 @@
+import { CopyNumber } from "../Orders/AdditionalItemsMetric";
 import ComplaintSeries from "./ComplaintSeries";
 import { useTranslation } from "react-i18next";
 import { CalendarDays, ClipboardList, AlertTriangle, CircleCheck } from "lucide-react";
@@ -41,7 +42,7 @@ export default function ComplaintFacts({ complaint, dateRows, metaRows, mobile =
   return <div className={mobile ? "complaint-details complaint-details--mobile" : "complaint-details"}>
     <section className="complaint-details__panel">
       <dl className={`complaint-details__fields${reason && populated(reason) ? " has-reason" : ""}`}>
-        {fields.map(row => <div key={row.key}><dt>{row.label}</dt><dd>{populated(row) ? row.value : "—"}</dd></div>)}
+        {fields.map(row => <div key={row.key}><dt>{row.label}</dt><dd>{populated(row) ? row.value : "—"}{populated(row) && (row.key === "number" || row.key === "act_number") && <CopyNumber number={String(row.value).trim()} label={row.key === "number" ? "Копіювати номер рекламації" : "Копіювати номер акта"} />}</dd></div>)}
         {reason && populated(reason) && <div><dt>{reason.label}</dt><dd>{reason.value}</dd></div>}
         <div className="complaint-return-deadline">
           <dt>{!mobile && <CalendarDays aria-hidden="true" />}{t("complaints.detail.border_return_date_warehouse", { defaultValue: "Гранична дата повернення на склад" })}</dt>

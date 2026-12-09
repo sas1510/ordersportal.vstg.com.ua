@@ -758,7 +758,7 @@ BEGIN
 
 
     SELECT DISTINCT
-        CO.OrderID
+        CO.OrderID, CO.OrderNumber
 
     INTO #OrderIDs
 
@@ -1074,8 +1074,8 @@ BEGIN
        AND ZNPP._Fld6127_RRRef =
            O.OrderID
 
-       AND ZNPP._Fld6118RRef =
-           0x99B8002590633BB311E177FF631F08AD
+       AND (ZNPP._Fld6118RRef = 0x99B8002590633BB311E177FF631F08AD
+            OR O.OrderNumber LIKE N'04-%')
 
 
     INNER JOIN [WST\WST].[oknastyle].[dbo].
@@ -1283,6 +1283,7 @@ BEGIN
     SELECT
         D._IDRRef AS SaleDocID,
         D._Fld14982_RRRef AS OrderID,
+        CASE WHEN O.OrderNumber LIKE N'04-%' THEN 1 ELSE 0 END AS Is04Order,
 
         CASE
             WHEN YEAR(D._Date_Time) < 3753
@@ -1313,6 +1314,7 @@ BEGIN
 
 
     WHERE D._Posted = 0x01
+      AND (D._Marked = 0x00 OR O.OrderNumber NOT LIKE N'04-%' OR O.OrderNumber IS NULL)
 
       AND
       (
@@ -1362,7 +1364,7 @@ BEGIN
 
     FROM #SalesDocs AS SD
 
-    INNER JOIN [WST\WST].[oknastyle].[dbo].
+    LEFT JOIN [WST\WST].[oknastyle].[dbo].
          [_Document566_VT15014] AS T
          
 
@@ -1371,9 +1373,11 @@ BEGIN
 
        AND T._Fld15023RRef IN (
            0x99B8002590633BB311E177FF631F08AD,
-           0x811B74867AD9D52511ECD4F5167A7E31
+           0x811B74867AD9D52511ECD4F5167A7E31,
+           0x9B474CD98F08E56D11EED223FECC0B82
        )
 
+    WHERE SD.Is04Order = 1 OR T._Document566_IDRRef IS NOT NULL
     GROUP BY
         SD.OrderID
 
@@ -2049,6 +2053,7 @@ BEGIN
 
 
         CASE
+            WHEN OS.Наименование = N'Переоформление' THEN N'В обробці'
 
             WHEN S.SaleDate IS NOT NULL
                 THEN N'Відвантажений'
@@ -2082,6 +2087,8 @@ BEGIN
            WHEN OS.Наименование =
                  N'Рисунок - подтвержден'
                 THEN N'Ескіз підтверджено'
+
+            WHEN CR.CalcState = 0xB39646D7043933E945715ED8D9452F32 THEN N'Замірник'
 
             WHEN CR.CalcState =
                  0xA267AAA90D55301D4E455425612DA59E

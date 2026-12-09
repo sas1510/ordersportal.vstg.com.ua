@@ -22,7 +22,7 @@ export default function DealerLoginPage() {
   const [staffRole, setStaffRole] = useState("");
   const roleOf = (person) => person.role === "regionalManager" ? "region_manager" : person.role;
   const staffRoles = [...new Set(staff.map(roleOf))];
-  const [dealerGuid, setDealerGuid] = useState("");
+  const [dealerId, setDealerId] = useState("");
   const [previewPending, setPreviewPending] = useState(false);
   const [previewError, setPreviewError] = useState("");
   const [headerHeight, setHeaderHeight] = useState(100);
@@ -55,7 +55,7 @@ export default function DealerLoginPage() {
     dealerTab.opener = null;
     setPreviewPending(true);
     try {
-      const { data } = await axiosInstance.post("/dealer-preview/start/", staffMode ? { staff_id: staffId } : { contractor_guid: dealerGuid });
+      const { data } = await axiosInstance.post("/dealer-preview/start/", staffMode ? { staff_id: staffId } : { dealer_id: dealerId });
       if (dealerTab.closed) return;
       dealerTab.sessionStorage.setItem("dealerPreviewToken", data.token);
       const startedAt = String(Date.now());
@@ -81,9 +81,9 @@ export default function DealerLoginPage() {
       <div className="dealer-login-panels">
       <div className="dealer-login-card">
       <h2>Кабінет дилера</h2>
-      <label className="dealer-login-label">Дилер</label>
-      <DealerSelectWithAll dealerPreview value={dealerGuid} onChange={setDealerGuid} allowAll={false} placeholder="Вибрати дилера" />
-      <button type="button" className="dealer-login-button" disabled={!dealerGuid || previewPending} onClick={() => startPreview()}>
+      <label className="dealer-login-label">Обліковий запис дилера</label>
+      <DealerSelectWithAll dealerPreview value={dealerId} onChange={setDealerId} allowAll={false} placeholder="Вибрати обліковий запис" />
+      <button type="button" className="dealer-login-button" disabled={!dealerId || previewPending} onClick={() => startPreview()}>
         {previewPending ? "Відкриваємо…" : "Увійти як дилер"}
       </button>
       </div>

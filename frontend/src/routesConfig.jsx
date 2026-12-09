@@ -54,7 +54,10 @@ const DealerLoginPage = lazy(() => import("./pages/DealerLoginPage"));
 
 const AudioCalculationTestPage = lazy(() => import("./pages/MeasurementTestPage").then((module) => ({ default: module.AudioCalculationTestPage })));
 
+const DealerGuidePage = lazy(() => import("./pages/DealerGuidePage"));
+
 export const adminRoutes = [
+  { path: "dealer-guide", element: <DealerGuidePage /> },
   { path: "integration-test/visicom", element: <VisicomTestPage /> },
   { path: "integration-test/audio", element: <AudioCalculationTestPage /> },
   { path: "dealer-login", element: <DealerLoginPage /> },
@@ -149,6 +152,7 @@ export const branchLeaderRoutes = adminRoutes.filter(
 );
 
 export const dealerRoutes = [
+  { path: "dealer-guide", element: <DealerGuidePage /> },
   { path: "zamir", element: <ZamirPage /> },
   { path: "constructor", element: <ConstructorPage /> },
   { path: "home", element: <HomePage /> },

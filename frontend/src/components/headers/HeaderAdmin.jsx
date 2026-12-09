@@ -540,7 +540,7 @@ export default function HeaderAdmin() {
                       to={link.to}
                       data-header-primary={link.primary || undefined}
                       className={`h-full w-full flex items-center justify-center px-[2px] ${link.primary ? "text-[clamp(14px,0.8vw,15px)] [color:#fff!important] [-webkit-text-fill-color:#fff!important]" : "text-[12px]"} font-bold leading-tight transition-all text-center shadow-[0_2px_4px_rgba(0,0,0,0.1)] active:translate-y-[1px] active:shadow-none ${
-                        location.pathname.startsWith(link.to) 
+                        location.pathname.startsWith(link.to) || (link.to === "/files" && location.pathname === "/dealer-guide") 
                           ? "bg-[var(--header-accent)] text-[var(--header-active-text)] shadow-inner"
                           : "bg-gradient-to-b from-white/5 to-black/5 text-[var(--header-text)] hover:bg-[var(--header-profile-bg)] hover:text-[var(--header-accent)]"
                       }`}
@@ -728,7 +728,7 @@ export default function HeaderAdmin() {
                           <Link
                             to={link.to}
                             className={`flex items-center w-full py-4 px-[15%] text-xl font-bold transition-colors ${
-                              location.pathname === link.to ? "bg-[#6B98BF] text-white" : "text-[#44403E]"
+                              location.pathname === link.to || (link.to === "/files" && location.pathname === "/dealer-guide") ? "bg-[#6B98BF] text-white" : "text-[#44403E]"
                             }`}
                           >
                             {link.icon && <link.icon aria-hidden="true" className="w-[18px] h-[18px] shrink-0 mr-2" />}

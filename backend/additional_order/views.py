@@ -1,7 +1,10 @@
 
+import base64
+import binascii
 import json
 # import logging
-from rest_framework import viewsets, status
+from rest_framework import serializers, viewsets, status
+from rest_framework.exceptions import ValidationError
 from rest_framework.response import Response
 from rest_framework.decorators import api_view, permission_classes
 from backend.permissions import  IsAdminJWTOr1CApiKey, IsAuthenticatedOr1CApiKey
@@ -11,7 +14,7 @@ from backend.utils.BinToGuid1C import bin_to_guid_1c
 from django.db import connection
 from backend.utils.get_main_manager import get_contractor_main_manager_bin
 from backend.utils.GuidToBin1C import guid_to_1c_bin, guid_to_1c_bin_2
-from backend.utils.contractor import resolve_contractor
+from backend.utils.contractor import resolve_contractor, get_accessible_dealer_binaries
 from records.models import ChatMessage
 
 from django.shortcuts import render
@@ -236,6 +239,37 @@ def get_default_delivery_address(request):
         return Response({"error": "Unable to get delivery address"}, status=500)
 
 
+class AdditionalOrderPhotoSerializer(serializers.Serializer):
+    fileName = serializers.CharField(max_length=255)
+    mimeType = serializers.CharField(max_length=100)
+    contentBase64 = serializers.CharField(trim_whitespace=False)
+
+    def validate_mimeType(self, value):
+        if not value.startswith("image/"):
+            raise ValidationError("Дозволені лише зображення.")
+        return value
+
+    def validate_contentBase64(self, value):
+        try:
+            if base64.b64decode(value, validate=True):
+                return value
+        except (ValueError, binascii.Error):
+            pass
+        raise ValidationError("Некоректний вміст фото.")
+
+
+class AdditionalOrderUpdateSerializer(serializers.Serializer):
+    reclamationGUID = serializers.UUIDField()
+    documentDate = serializers.DateField(required=False)
+    orderNumber = serializers.CharField(required=False, allow_blank=True, allow_null=True)
+    noOrder = serializers.BooleanField(required=False)
+    photos = AdditionalOrderPhotoSerializer(many=True, required=False)
+    orderDeliveryAddress = serializers.CharField(required=False, allow_blank=True)
+    nomenclatureLink = serializers.UUIDField(required=False)
+    nomenclatureQuantity = serializers.IntegerField(required=False, min_value=1)
+    comment = serializers.CharField(required=False, allow_blank=True)
+
+
 class AdditionalOrderViewSet(viewsets.ViewSet):
     """
     ViewSet для роботи з Дозамовленнями.
@@ -285,12 +319,21 @@ class AdditionalOrderViewSet(viewsets.ViewSet):
             }
 
             
+            if "photos" in request.data:
+                photos = AdditionalOrderPhotoSerializer(data=request.data["photos"], many=True)
+                if not photos.is_valid():
+                    return Response({"error": "Перевірте назви, тип і вміст фото.", "photos": photos.errors}, status=400)
+                if photos.validated_data:
+                    payload["photos"] = photos.validated_data
+
             result = send_to_1c("CreateAdditionalOrder", payload)
 
-            reclamation_guid = None
-            if isinstance(result.get("results"), list) and len(result["results"]) > 0:
-           
-                reclamation_guid = result["results"][0].get("ReclamationGUID")
+            results = result.get("results") if isinstance(result, dict) else None
+            outcome = results[0] if isinstance(results, list) and results and isinstance(results[0], dict) else {}
+            reclamation_guid = outcome.get("ReclamationGUID")
+            if not reclamation_guid or outcome.get("success") is False:
+                return Response({"success": False, "error": outcome.get("error") or outcome.get("message")
+                                 or "1С не підтвердила створення дозамовлення."}, status=400)
 
             contractor_bin = guid_to_1c_bin(contractor_guid)
   
@@ -348,7 +391,7 @@ class AdditionalOrderViewSet(viewsets.ViewSet):
                     }
                 })
             return Response(
-                {"success": False, "error": f"Помилка зв'язку з 1С: {str(e)}", "payload_sent": payload},
+                {"success": False, "error": f"Помилка зв'язку з 1С: {str(e)}"},
                 status=status.HTTP_502_BAD_GATEWAY,
                 
             )
@@ -360,6 +403,76 @@ class AdditionalOrderViewSet(viewsets.ViewSet):
                     }
                 })
             return Response(
-                {"success": False, "error": str(e), "payload_sent": payload},
+                {"success": False, "error": str(e)},
                 status=status.HTTP_400_BAD_REQUEST,
             )
+
+
+    def update(self, request):
+        maintenance_response = get_maintenance_json_response()
+        if maintenance_response is not None:
+            return maintenance_response
+
+        serializer = AdditionalOrderUpdateSerializer(data=request.data)
+        serializer.is_valid(raise_exception=True)
+        payload = dict(serializer.validated_data)
+        payload.pop("documentDate", None)
+        guid = str(payload.pop("reclamationGUID"))
+        if payload.get("noOrder") is True:
+            payload["orderNumber"] = None
+        elif "orderNumber" in payload and not (payload["orderNumber"] or "").strip():
+            return Response({"error": "Вкажіть номер замовлення або оберіть «Без замовлення»."}, status=400)
+        if not payload:
+            return Response({"error": "Вкажіть хоча б одну зміну."}, status=400)
+
+        if "nomenclatureLink" in payload:
+            payload["nomenclatureLink"] = str(payload["nomenclatureLink"])
+        result = send_to_1c("UpdateAdditionalOrder", {"reclamationGUID": guid, **payload})
+        results = result.get("results") if isinstance(result, dict) else None
+        outcome = results[0] if isinstance(results, list) and results and isinstance(results[0], dict) else result
+        if not isinstance(outcome, dict) or outcome.get("success") is not True:
+            error = outcome.get("error") or outcome.get("message") if isinstance(outcome, dict) else None
+            return Response({"error": error or "1С не підтвердила зміну дозамовлення."}, status=400)
+        return Response({"success": True})
+
+
+    def retrieve(self, request, reclamation_guid):
+        maintenance_response = get_maintenance_json_response()
+        if maintenance_response is not None:
+            return maintenance_response
+        from records.views import parse_reclamation_details
+        document = guid_to_1c_bin(str(reclamation_guid))
+        with connection.cursor() as cursor:
+            cursor.execute("EXEC dbo.GetAdditionalOrderDetailsForPortal @ReclamationGUID=%s", [document])
+            columns = [column[0] for column in cursor.description]
+            rows = [dict(zip(columns, values)) for values in cursor.fetchall()]
+        if not rows:
+            return Response({"error": "Дозамовлення ще не доступне у джерелі даних."}, status=404)
+        row = rows[0]
+        allowed = get_accessible_dealer_binaries(request.user)
+        if bytes(row["ContractorGUID"]) not in {bytes(value) for value in allowed}:
+            return Response({"error": "Доступ до дозамовлення обмежено."}, status=403)
+        lines = [item for item in rows if item["NomenclatureGUID"]]
+        info = row.get("AdditionalInformation") or ""
+        parsed = parse_reclamation_details(info)
+        with connection.cursor() as cursor:
+            cursor.execute("EXEC dbo.GetClaimFiles_BV @ClaimLink=%s", [document])
+            file_columns = [column[0] for column in cursor.description]
+            files = [dict(zip(file_columns, values)) for values in cursor.fetchall()]
+        photos = [{"fileGUID": bin_to_guid_1c(item["File_GUID"]), "fileName": item["File_FileName"]}
+                  for item in files if item.get("File_GUID") and str(item.get("File_FileName") or "").lower().endswith(
+                      (".jpg", ".jpeg", ".png", ".webp", ".gif", ".bmp", ".heic"))]
+        return Response({
+            "photos": photos,
+            "noOrder": not bool((row.get("OrderNumber") or "").strip()),
+            "reclamationGUID": str(reclamation_guid),
+            "orderNumber": row.get("OrderNumber") or "",
+            "contractorGUID": bin_to_guid_1c(row["ContractorGUID"]),
+            "orderDeliveryAddress": row.get("OrderDeliveryAddress") or "",
+            "nomenclatureLink": bin_to_guid_1c(lines[0]["NomenclatureGUID"]) if len(lines) == 1 else "",
+            "nomenclatureName": lines[0]["NomenclatureName"] if len(lines) == 1 else "",
+            "nomenclatureQuantity": float(lines[0]["Quantity"]) if len(lines) == 1 and lines[0]["Quantity"] is not None else None,
+            "comment": parsed.get("ParsedDescription") or row.get("DocumentComment") or "",
+            "canEdit": not bool(row["ManagerGUID"] and any(bytes(row["ManagerGUID"]))),
+            "lines": [{"name": item["NomenclatureName"], "quantity": float(item["Quantity"] or 0)} for item in lines],
+        })

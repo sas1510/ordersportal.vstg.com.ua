@@ -71,6 +71,7 @@ class MeasurementOrderViewSet(CreateCalculationViewSet):
 
     def _send_to_1c(self, payload):
         for calculation in payload.get('calculations', []):
+            calculation["status"] = "Замірник"
             calculation.setdefault('orders', [])
             calculation.setdefault('address', {
                 'addressGUID': None,

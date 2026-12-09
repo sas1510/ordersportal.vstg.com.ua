@@ -17,7 +17,7 @@ export default function ManagerDelayNotice() {
   useEffect(() => {
     setCount(0);
     if (!isAuthenticated || !["manager", "region_manager"].includes(role) || !user) return;
-    const day = (stamp) => new Date(stamp).toLocaleDateString("en-CA", { timeZone: "Europe/Kyiv" });
+    const day = (stamp) => new Date(stamp).toLocaleDateString("en-CA", { timeZone: "Europe/Kiev" });
     const today = day(Date.now());
     const key = `manager_delay_last_shown_day:${user.id || user.username}`;
     if (localStorage.getItem(key) === today) return;

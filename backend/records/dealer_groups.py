@@ -70,6 +70,10 @@ def dealer_group_map(rows, contractor_field):
                 WHERE C.Ссылка IN ({placeholders})''', [guid_to_1c_bin(value) for value in chunk])
             for row in cursor.fetchall():
                 classes[normalized_contractor(row[0])] = classify_dealer(*row[1:4])
+    # Technical measurement contractor represents portal dealer applications.
+    measurement_guid = 'be767ea9-e403-11f1-9cfb-4cd98f08e56d'
+    if measurement_guid in ids:
+        classes[measurement_guid] = 'Дилера'
     return classes
 
 

@@ -4,7 +4,7 @@ import { AppIcon } from "../components/Icons/AppIcon";
 const number = value => new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 1 }).format(Number(value) || 0);
 const money = (value, currency) => `${new Intl.NumberFormat("uk-UA", { maximumFractionDigits: 0 }).format(Number(value) || 0)} ${currency || "грн"}`;
 
-export default function DashboardV2Metrics({ meta, averageRows, period, inTimePercent, delayedPercent, averageProductionDays, onSelectStatus }) {
+export default function DashboardV2Metrics({ meta, averageRows, mainPeriodCaption, averageComparison, turnoverComparison, period, inTimePercent, delayedPercent, averageProductionDays, onSelectStatus }) {
   const currencyRows = meta.currency_totals?.length ? meta.currency_totals : [{ currency: "грн", total_sum: meta.total_sum }];
   const stages = [
     { name: "Вчасно", count: Number(meta.in_time_count || 0), color: "green", percent: inTimePercent, hint: "серед завершених" },
@@ -18,8 +18,8 @@ export default function DashboardV2Metrics({ meta, averageRows, period, inTimePe
     <section className="dashboard-v2__cards" aria-label="Основні показники">
       <article className="dashboard-v2__card dashboard-v2__card--orders"><span>Замовлення</span><div className="dashboard-v2__value-row"><AppIcon name="listCalc" /><strong>{number(meta.orders_count)}</strong></div><small>у вибраному періоді</small></article>
       <article className="dashboard-v2__card dashboard-v2__card--constructions"><span>Конструкції</span><div className="dashboard-v2__value-row"><AppIcon name="windows" /><strong>{number(meta.total_constructions)}</strong></div><small>у ваших замовленнях</small></article>
-      <article className="dashboard-v2__card dashboard-v2__card--average"><span>Середній чек</span><div className="dashboard-v2__money">{averageRows.length ? averageRows.map(row => <div className="dashboard-v2__value-row" key={row.currency}><AppIcon name="money" /><strong>{number(Math.round(row.avg_check))} / {row.avg_construction == null ? "—" : number(Math.round(row.avg_construction))} {row.currency}</strong></div>) : <div className="dashboard-v2__value-row"><AppIcon name="money" /><strong>—</strong></div>}</div><small>на замовлення / на конструкцію</small></article>
-      <article className="dashboard-v2__card dashboard-v2__card--accent"><span>Оборот</span><div className="dashboard-v2__money">{currencyRows.map(row => <div className="dashboard-v2__value-row" key={row.currency}><AppIcon name="money" /><strong>{money(row.total_sum, row.currency)}</strong></div>)}</div><small>сума замовлень за період</small></article>
+      <article className="dashboard-v2__card dashboard-v2__card--average"><span>Середній чек</span>{mainPeriodCaption}<div className="dashboard-v2__money">{averageRows.length ? averageRows.map(row => <div className="dashboard-v2__value-row" key={row.currency}><AppIcon name="money" /><strong>{number(Math.round(row.avg_check))} / {row.avg_construction == null ? "—" : number(Math.round(row.avg_construction))} {row.currency}</strong></div>) : <div className="dashboard-v2__value-row"><AppIcon name="money" /><strong>—</strong></div>}</div>{averageComparison}<small>на замовлення / на конструкцію</small></article>
+      <article className="dashboard-v2__card dashboard-v2__card--accent"><span>Оборот</span>{mainPeriodCaption}<div className="dashboard-v2__money">{currencyRows.map(row => <div className="dashboard-v2__value-row" key={row.currency}><AppIcon name="money" /><strong>{money(row.total_sum, row.currency)}</strong></div>)}</div>{turnoverComparison}<small>сума замовлень за період</small></article>
     </section>
     <div className="dashboard-v2__details">
       <section className="dashboard-v2__execution">

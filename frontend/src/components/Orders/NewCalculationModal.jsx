@@ -2,6 +2,7 @@ import { zkzDuplicateWarning } from "../../utils/zkzDuplicateWarning";
 import { useModalDraft } from "../../hooks/useModalDraft";
 import { modalDraftKey, modalDrafts } from "../../utils/modalDrafts";
 import { extractAddressCoordinates } from "../../utils/addressCoordinates";
+import { normalizeDeliveryAddressText, restoreCalculationAddress } from "../../utils/calculationDeliveryAddress";
 import React, { useState, useEffect, useCallback, useRef } from "react";
 import axiosInstance from "../../api/axios.js";
 import { useNotification } from "../../hooks/useNotification";
@@ -13,6 +14,7 @@ import {
   FaSave,
   FaUpload,
   FaTrash,
+  FaArrowUp,
   FaUserAlt,
   FaChevronDown,
   FaCamera, // Додали іконку для фотографій
@@ -66,16 +68,22 @@ const NewCalculationModal = ({
   const [orderNumberTouched, setOrderNumberTouched] = useState(false);
   const [itemsCountTouched, setItemsCountTouched] = useState(false);
   const [commentTouched, setCommentTouched] = useState(false);
-  const [addressTouched, setAddressTouched] = useState(false);
+  const [addressTouched, updateAddressTouched] = useState(false);
+  const addressTouchedRef = useRef(false);
+  const setAddressTouched = (touched) => {
+    addressTouchedRef.current = touched;
+    updateAddressTouched(touched);
+  };
   const [fileTouched, setFileTouched] = useState(false);
   const [photosTouched, setPhotosTouched] = useState(false);
 
   // 📸 Стейт для зберігання масиву обраних фотографій
   const [photos, setPhotos] = useState([]);
 
-  const { isBackoffice, user: draftUser } = useAuthGetRole();
+  const { isBackoffice, isDealer, user: draftUser } = useAuthGetRole();
   const isManager = isBackoffice;
   const restoredAddressRef = useRef(null);
+  const addressRequestRef = useRef(0);
   const draftKey = modalDraftKey(draftUser, "calculation", initialCalculation?.id || "new");
   const resolvedLanguage = (i18n.resolvedLanguage || i18n.language || "uk")
     .toLowerCase()
@@ -111,12 +119,11 @@ const NewCalculationModal = ({
     setAddressGuid("");
     setDealerCoords(null);
     setIsAddressOpen(false);
-    setAddressMode("dealer");
-    setCustomAddress({
-      text: "",
-      lat: null,
-      lng: null,
-    });
+    const savedAddress = restoreCalculationAddress(initialCalculation);
+    const hasClientContact = savedAddress.text && savedAddress.fullName && savedAddress.phone;
+    setAddressMode(savedAddress.isPickup ? "pickup" : hasClientContact ? "client" : "dealer");
+    setCustomAddress(savedAddress);
+    restoredAddressRef.current = null;
     setPhotos([]);
     setOrderNumberTouched(false);
     setItemsCountTouched(false);
@@ -136,9 +143,14 @@ const NewCalculationModal = ({
       idempotencyKeyRef.current = saved.idempotencyKey || null;
       setOrderNumber(saved.orderNumber || ""); setFile(saved.file || null); setFileName(saved.fileName || t("orders.newOrderModal.error_message_2"));
       setItemsCount(saved.itemsCount ?? 1); setComment(saved.comment || ""); setDealerId(saved.dealerId || "");
-      restoredAddressRef.current = saved.addressGuid || null;
-      setAddressGuid(saved.addressGuid || ""); setDealerCoords(saved.dealerCoords || null); setAddressMode(saved.addressMode || "dealer");
-      setCustomAddress(saved.customAddress || {text:"",lat:null,lng:null}); setPhotos(saved.photos || []);
+      if (saved.addressTouched || !isEditMode) {
+        restoredAddressRef.current = saved.addressGuid || null;
+        setAddressGuid(saved.addressGuid || "");
+        setDealerCoords(saved.dealerCoords || null);
+        setAddressMode(saved.addressMode || "dealer");
+        setCustomAddress(saved.customAddress || {text:"",lat:null,lng:null});
+      }
+      setPhotos(saved.photos || []);
       setOrderNumberTouched(!!saved.orderNumberTouched); setItemsCountTouched(!!saved.itemsCountTouched); setCommentTouched(!!saved.commentTouched);
       setAddressTouched(!!saved.addressTouched); setFileTouched(!!saved.fileTouched); setPhotosTouched(!!saved.photosTouched);
     },
@@ -192,6 +204,9 @@ const NewCalculationModal = ({
   );
 
   const loadAddresses = async (contractorGuid = null) => {
+    const requestId = ++addressRequestRef.current;
+    const useSavedAddress = isEditMode && (!contractorGuid || contractorGuid === initialCalculation?.dealerId);
+    const savedAddress = restoreCalculationAddress(useSavedAddress ? initialCalculation : null);
     setAddressesLoading(true);
     setAddressesLoaded(false);
     setAddresses([]);
@@ -215,21 +230,21 @@ const NewCalculationModal = ({
 
       const translatedAddresses =
         await translateAddressesForLanguage(deliveryAddresses);
+      if (requestId !== addressRequestRef.current) return;
 
       setAddresses(translatedAddresses);
       setAddressesLoaded(true);
 
-      const selectedSourceAddressText =
-        initialCalculation?.deliveryAddresses?.trim() || "";
+      const selectedSourceAddressText = normalizeDeliveryAddressText(savedAddress.text);
       const initialAddressIndex = deliveryAddresses.findIndex(
-        (address) =>
-          String(address?.AddressValue || "").trim() ===
-          selectedSourceAddressText,
+        (address) => selectedSourceAddressText
+          && normalizeDeliveryAddressText(address?.AddressValue) === selectedSourceAddressText,
       );
 
       const initialAddressByGuid = translatedAddresses.find(
         (address) =>
-          address.AddressKindGUID ===
+          useSavedAddress && Boolean(initialCalculation?.deliveryAddressGuid)
+          && address.AddressKindGUID ===
           initialCalculation?.deliveryAddressGuid,
       );
 
@@ -244,8 +259,21 @@ const NewCalculationModal = ({
       );
 
       const restoredAddress = translatedAddresses.find(address => address.AddressKindGUID === restoredAddressRef.current);
+      if (useSavedAddress && !addressTouchedRef.current) {
+        if (savedAddress.isPickup) {
+          setAddressMode("pickup");
+          return;
+        }
+        if (savedAddress.text && !initialAddressByGuid && !initialAddressByText) {
+          setAddressMode("client");
+          setCustomAddress(savedAddress);
+          return;
+        }
+        setAddressMode("dealer");
+        setCustomAddress({ text: "", lat: null, lng: null });
+      }
       const preselectedAddress =
-        restoredAddress || initialAddressByGuid ||
+        (addressTouchedRef.current ? restoredAddress : null) || initialAddressByGuid ||
         initialAddressByText ||
         def ||
         (translatedAddresses.length === 1 ? translatedAddresses[0] : null);
@@ -257,6 +285,7 @@ const NewCalculationModal = ({
         setDealerCoords(coords);
       }
     } catch (err) {
+      if (requestId !== addressRequestRef.current) return;
       console.error(err);
       addNotification(
         <div className="flex ai-center jc-space-between gap-5" style={{ minWidth: "250px" }}>
@@ -283,7 +312,7 @@ const NewCalculationModal = ({
         0,
       );
     } finally {
-      setAddressesLoading(false);
+      if (requestId === addressRequestRef.current) setAddressesLoading(false);
     }
   };
 
@@ -302,6 +331,7 @@ const NewCalculationModal = ({
     } else {
       loadAddresses();
     }
+    return () => { addressRequestRef.current += 1; };
   }, [isOpen, dealerId, isManager, resolvedLanguage, draftReady]);
 
   const handleAddressSelect = (addr) => {
@@ -492,12 +522,12 @@ const NewCalculationModal = ({
       return;
     }
 
-    if (addressMode === "dealer" && !addressGuid) {
+    if ((!isEditMode || addressTouched) && addressMode === "dealer" && !addressGuid) {
       addNotification(t("orders.newOrderModal.error_message_4"), "error");
       return;
     }
 
-    if (addressMode === "client" && !customAddress.text) {
+    if ((!isEditMode || addressTouched) && addressMode === "client" && !customAddress.text) {
       addNotification(t("orders.newOrderModal.error_message_5"), "error");
       return;
     }
@@ -577,6 +607,7 @@ const NewCalculationModal = ({
                         full_name: customAddress.fullName,
                         phone: customAddress.phone,
                         extra_info: customAddress.extraInfo,
+                        wants_crane_delivery: customAddress.wantsCraneDelivery === true,
                         contractor_guid: customAddress.contractor_guid || dealerId || null,
                       },
                     }
@@ -616,6 +647,7 @@ const NewCalculationModal = ({
                       full_name: customAddress.fullName,
                       phone: customAddress.phone,
                       extra_info: customAddress.extraInfo,
+                      wants_crane_delivery: customAddress.wantsCraneDelivery === true,
                       contractor_guid: customAddress.contractor_guid || dealerId || null,
                     },
                   }
@@ -792,6 +824,33 @@ const NewCalculationModal = ({
                   />
                   {t("orders.newOrderModal.clientAddress")}
                 </label>
+                {addressMode === "client" && (
+                  <div className="client-address-crane-row">
+                <label className="client-address-crane-option">
+                  <input
+                    type="checkbox"
+                    checked={customAddress.wantsCraneDelivery === true}
+                    onChange={(event) => {
+                      const checked = event.target.checked;
+                      setCustomAddress((current) => ({ ...current, wantsCraneDelivery: checked }));
+                      setAddressTouched(true);
+                    }}
+                  />
+                  Хочу доставку Кран-Маніпулятором.
+                </label>
+                  <section className="crane-terms-inline">
+                    <h2>Умови доставки краном-маніпулятором</h2>
+                    <p>Послуга надається <strong className="crane-terms-emphasis">АВТОМАТИЧНО</strong>, коли:</p>
+                    <ol>
+                      <li>Замовлено будь-яку Розсувну Систему.</li>
+                      <li>Замовлено будь-яку Розсувну Систему та інші типи конструкцій у Зв’язці на одну адресу доставки.</li>
+                      <li>Замовлено 10 або більше конструкцій будь-якого типу в одному замовленні або у зв’язці на одну адресу доставки.</li>
+                    </ol>
+                    <p>В інших випадках послуга надається за погодженням із Вашим регіональним менеджером.</p>
+                    <p className="crane-terms-warning"><strong className="crane-terms-emphasis">Важливо:</strong> усі конструкції доставляються в <strong className="crane-terms-emphasis">ДЕРЕВ’ЯНИХ ПАЛЕТАХ</strong>.</p>
+                  </section>
+                  </div>
+                )}
                 <label>
                   <input
                     type="radio"
@@ -889,7 +948,7 @@ const NewCalculationModal = ({
                     }
                   }}
                   onKeyDown={(event) => {
-                    if (event.key === "Enter" || event.key === " ") {
+                    if (event.target === event.currentTarget && (event.key === "Enter" || event.key === " ")) {
                       event.preventDefault();
                       document.getElementById("new-calc-file")?.click();
                     }
@@ -911,7 +970,32 @@ const NewCalculationModal = ({
                     />
                   </label>
                   <div className="new-calc-file-name">
-                    <span>{fileName}</span>
+                    <span className="new-calc-file-name-text" title={fileName}>{fileName}</span>
+                    {!isEditMode && file?.name && /\.zkz$/i.test(file.name) && (
+                      <button
+                        type="button"
+                        className="new-calc-use-file-number"
+                        aria-label={t("orders.newOrderModal.use_zkz_name", "Взяти номер із ZKZ")}
+                        title={t("orders.newOrderModal.use_zkz_name", "Взяти номер із ZKZ")}
+                        onClick={(event) => {
+                          event.stopPropagation();
+                          if (orderNumber.trim()) {
+                            addNotification("Номер замовлення вже заповнено.", "warning");
+                            return;
+                          }
+                          const fileNumber = file.name.replace(/\.zkz$/i, "").trim().slice(0, CALCULATION_NUMBER_MAX_LENGTH);
+                          if (!fileNumber) {
+                            addNotification("У назві файлу ZKZ немає номера для підстановки.", "warning");
+                            return;
+                          }
+                          setOrderNumber(fileNumber);
+                          setOrderNumberTouched(true);
+                          addNotification(`Номер замовлення підставлено: ${fileNumber}`, "success");
+                        }}
+                      >
+                        <FaArrowUp size={14} aria-hidden="true" />
+                      </button>
+                    )}
                     {file && (
                       <button
                         type="button"
@@ -1015,14 +1099,17 @@ const NewCalculationModal = ({
         </div>
       </div>
 
+
       {isClientAddressModalOpen && (
         <ClientAddressModal
           draftKey={draftKey ? draftKey + ":client-address" : null}
           initialValue={{ ...customAddress, contractor_guid: dealerId }}
+          useDealerPhone={!isEditMode && (isDealer || (isBackoffice && Boolean(dealerId)))}
+          editsOwnPhone={isDealer}
           contractorGuid={dealerId}
           onClose={() => setIsClientAddressModalOpen(false)}
           onSave={(addr) => {
-            setCustomAddress(addr);
+            setCustomAddress((current) => ({ ...current, ...addr }));
             setAddressTouched(true);
             setIsClientAddressModalOpen(false);
           }}

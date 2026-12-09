@@ -15,7 +15,7 @@ export function belongsToDealerGroup(calc, group) {
 
 export function normalizeReportStatus(value) {
   const status = String(value || '').trim().replace(/\s+/gu, ' ');
-  if (['в обробці', 'у обробці', 'в роботі', 'в обработке'].includes(status.toLocaleLowerCase('uk-UA'))) return 'В обробці';
+  if (['в обробці', 'у обробці', 'в роботі', 'в обработке', 'переоформление'].includes(status.toLocaleLowerCase('uk-UA'))) return 'В обробці';
   return status;
 }
 export function calculationReportStatus(calculation) {

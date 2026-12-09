@@ -8,6 +8,7 @@ from celery import shared_task
 from django.conf import settings
 from django.db import transaction
 from .models import CalculationIdempotencyRecord
+from .measurement_onec_notifications import (STATE_KEY as PANEL_STATE_KEY, queue_panel_notification, enqueue_pending_panel_notifications)
 from .services.manager_service import manager_telegram_id
 from utils.BinToGuid1C import bin_to_guid_1c
 
@@ -47,11 +48,18 @@ def record_measurement_notification(request, calculation_guid, key):
                     'comment': str(request.data.get('comment') or '')[:1500],
                 },
             }
+            body[PANEL_STATE_KEY] = {
+                'status': 'pending',
+                'contractor_guid': bin_to_guid_1c(bytes(request.user.user_id_1C)),
+            }
             item.response_body = body
             item.save(update_fields=['response_body', 'updated_at'])
         pending = body[STATE_KEY]['status'] == 'pending'
+        panel_pending = body.get(PANEL_STATE_KEY, {}).get('status') == 'pending'
     if pending:
         transaction.on_commit(lambda: queue_notification(item.pk))
+    if panel_pending:
+        transaction.on_commit(lambda: queue_panel_notification(item.pk))
     return item
 
 
@@ -133,6 +141,7 @@ def send_measurement_order_notification(notification_id):
 
 @shared_task(name='enqueue_pending_measurement_order_notifications')
 def enqueue_pending_measurement_order_notifications():
+    enqueue_pending_panel_notifications()
     ids = list(CalculationIdempotencyRecord.objects.filter(status='succeeded').extra(
         where=["JSON_VALUE([ResponseBody], '$._measurement_telegram.status') = %s"],
         params=['pending']).order_by('pk').values_list('pk', flat=True)[:100])

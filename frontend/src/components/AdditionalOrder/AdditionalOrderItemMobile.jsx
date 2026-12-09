@@ -1,3 +1,5 @@
+import ComplaintFilesButton from "../Reclamations/ComplaintFilesButton";
+import { CopyNumber } from "../Orders/AdditionalItemsMetric";
 // ================= CalculationItem.jsx =================
 import React, { useMemo, useState } from "react";
 import AdditionalOrderItemSummaryMobile from "./AdditionalOrderItemSummaryMobile";
@@ -127,6 +129,7 @@ export const AdditionalOrderItemMobile = ({
     {/* Додано items-center та text-center */}
     <div className="text-base font-bold w-full text-start pb-1 text-WS---DarkGrey border-bottom leading-tight w-fit no-wrap">
       № {calc.number}
+      {(calc.number) && <CopyNumber number={String(calc.number).trim()} label="Копіювати номер дозамовлення" />}
     </div>
     
     <div className="text-xs test-start text-WS---DarkGrey no-wrap">
@@ -203,11 +206,14 @@ export const AdditionalOrderItemMobile = ({
 
 >
   
-            <AdditionalOrderMenu
-              calc={calc}
-              onEdit={onEdit}
-              onDelete={handleDelete}
-            />
+            <div className="flex flex-wrap items-center justify-end gap-2">
+              <ComplaintFilesButton guid={calc.guid} label="Файли претензії" />
+              <AdditionalOrderMenu
+                calc={calc}
+                onEdit={onEdit}
+                onDelete={handleDelete}
+              />
+            </div>
  
 </div>
 
@@ -242,6 +248,7 @@ export const AdditionalOrderItemMobile = ({
                  <>
                    <div className="text-[14px] w-full text-bold border-bottom w-full ">
                      № {calc.mainOrderNumber}
+                     {(calc.mainOrderNumber) && <CopyNumber number={String(calc.mainOrderNumber).trim()} label="Копіювати номер основного замовлення" />}
                    </div>
                    <div className="text-start text-[13px]  mb-1">
                      {formatDateHumanShorter_full(calc.mainOrderDate, locale)}

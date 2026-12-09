@@ -26,6 +26,8 @@ def after_sales_request_allowed(request, user, path):
         return False
     if path in {"/api/additional_orders/save_additional_order/", "/api/complaints/create_complaints/", "/api/complaints/media-token/"}:
         return request.method == "POST"
+    if path == "/api/additional_orders/update_additional_order/":
+        return request.method == "PATCH"
     match = re.fullmatch(r"/api/complaints/delete_complaint/([0-9a-fA-F-]{36})/", path)
     order = re.fullmatch(r"/api/orders/([0-9a-fA-F-]{36})/confirm/", path)
     if (match and request.method == "DELETE") or (order and request.method == "POST"):

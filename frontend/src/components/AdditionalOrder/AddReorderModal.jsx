@@ -1,6 +1,6 @@
-import React, { useState, useEffect, useCallback } from "react";
+import React, { useState, useEffect, useCallback, useRef } from "react";
 import { createPortal } from "react-dom";
-import { FaTimes, FaPlus, FaSpinner } from "react-icons/fa";
+import { FaTimes, FaPlus, FaSpinner, FaPen } from "react-icons/fa";
 import axiosInstance from "../../api/axios";
 import CustomSelect from "./CustomSelect";
 import DealerSelectWithAll from "../../pages/DealerSelectWithAll";
@@ -11,13 +11,51 @@ import "./AddReorderModal.css";
 
 const ALL_DEALERS_VALUE = "__ALL__";
 
+function ReorderPhotoPreview({ file }) {
+  const [url, setUrl] = useState("");
+  useEffect(() => {
+    const objectUrl = URL.createObjectURL(file);
+    setUrl(objectUrl);
+    return () => URL.revokeObjectURL(objectUrl);
+  }, [file]);
+
+  return url && <a className="reorder-photo-preview" href={url} target="_blank" rel="noreferrer"
+    aria-label={`Відкрити фото ${file.name} у новій вкладці`}>
+    <img src={url} alt="" />
+  </a>;
+}
+
+function SavedReorderPhoto({ photo, reclamationGUID }) {
+  const [url, setUrl] = useState("");
+  const [failed, setFailed] = useState(false);
+  useEffect(() => {
+    const controller = new AbortController();
+    axiosInstance.post("/complaints/media-token/", { file_guid: photo.fileGUID }, { signal: controller.signal })
+      .then(({ data }) => {
+        const params = new URLSearchParams({ filename: photo.fileName, token: data.token });
+        setUrl(`/api/complaints/${encodeURIComponent(reclamationGUID)}/files/preview/?${params}`);
+      }).catch(() => { if (!controller.signal.aborted) setFailed(true); });
+    return () => controller.abort();
+  }, [photo.fileGUID, photo.fileName, reclamationGUID]);
+  return <div className="reorder-attachment">
+    {url && !failed ? <a className="reorder-photo-preview" href={url} target="_blank" rel="noreferrer" aria-label={`Відкрити ${photo.fileName}`}>
+      <img src={url} alt={photo.fileName} onError={() => setFailed(true)} />
+    </a> : <small>{failed ? "Фото недоступне" : "Завантаження…"}</small>}
+    <span title={photo.fileName}>{photo.fileName}</span>
+  </div>;
+}
+
 export default function AddReorderModal({
   isOpen,
   onClose,
   onSave,
   initialOrderNumber,
   initialContractorGuid,
+  editData = null,
+  detailsLoading = false,
+  externalError = "",
 }) {
+  const isEditing = Boolean(editData);
   const { t, i18n } = useTranslation();
   const { isBackoffice } = useAuthGetRole();
   const { dealerGuid } = useDealerContext();
@@ -30,6 +68,9 @@ export default function AddReorderModal({
   const [_selectedReason, setSelectedReason] = useState("");
   const [quantity, setQuantity] = useState(1);
   const [comment, setComment] = useState("");
+  const [photos, setPhotos] = useState([]);
+  const [photoError, setPhotoError] = useState("");
+  const photoInput = useRef(null);
   const [contractorGuid, setContractorGuid] = useState("");
   const [orderDeliveryAddress, setOrderDeliveryAddress] = useState("");
   const [manualDeliveryAddress, setManualDeliveryAddress] = useState("");
@@ -64,14 +105,20 @@ export default function AddReorderModal({
 
   useEffect(() => {
     if (isOpen) {
-      setOrderNumber(initialOrderNumber || "");
+      setOrderNumber(editData?.orderNumber || initialOrderNumber || "");
+      setNoOrder(editData ? (editData.noOrder ?? !editData.orderNumber) : false);
+      setSelectedItem(editData?.nomenclatureLink || "");
+      setQuantity(editData?.nomenclatureQuantity ?? 1);
+      setComment(editData?.comment || "");
+      setPhotos([]);
+      setPhotoError("");
       setContractorGuid(resolvedInitialContractorGuid || "");
-    setOrderDeliveryAddress("");
+    setOrderDeliveryAddress(editData?.orderDeliveryAddress || "");
     setManualDeliveryAddress("");
     setDeliveryAddressMode("order");
       fetchDropdownData();
     }
-  }, [isOpen, initialOrderNumber, resolvedInitialContractorGuid, resolvedLanguage]);
+  }, [isOpen, initialOrderNumber, resolvedInitialContractorGuid, resolvedLanguage, editData]);
 
   const translateOptionsForLanguage = useCallback(
     async (items = [], fieldName = "Name") => {
@@ -146,10 +193,17 @@ export default function AddReorderModal({
         translateOptionsForLanguage(formattedReasons),
       ]);
 
+      if (editData?.nomenclatureLink && !translatedNom.some(item => item.Link?.toLowerCase() === editData.nomenclatureLink.toLowerCase())) {
+        translatedNom.unshift({ Link: editData.nomenclatureLink, Name: normalizeOptionValue(editData.nomenclatureName || "Поточний елемент") });
+      }
+      if (editData?.nomenclatureLink) {
+        const current = translatedNom.find(item => item.Link?.toLowerCase() === editData.nomenclatureLink.toLowerCase());
+        if (current) setSelectedItem(current.Link);
+      }
       setNomenclature(translatedNom);
       setReasons(translatedReasons);
 
-      if (translatedNom.length > 0) setSelectedItem(translatedNom[0].Link);
+      if (translatedNom.length > 0 && !editData) setSelectedItem(translatedNom[0].Link);
       if (translatedReasons.length > 0) {
         setSelectedReason(translatedReasons[0].Link);
       }
@@ -161,7 +215,7 @@ export default function AddReorderModal({
   };
 
   const fetchDeliveryAddress = useCallback(async () => {
-    if (!isOpen) return;
+    if (!isOpen || editData || detailsLoading) return;
 
     try {
       const response = await axiosInstance.get("/additional_orders/delivery-address/", {
@@ -174,7 +228,7 @@ export default function AddReorderModal({
     } catch {
       setOrderDeliveryAddress("");
     }
-  }, [isOpen, noOrder, normalizedOrderNumber, contractorGuid, resolvedInitialContractorGuid]);
+  }, [isOpen, noOrder, normalizedOrderNumber, contractorGuid, resolvedInitialContractorGuid, editData, detailsLoading]);
 
   useEffect(() => {
     fetchDeliveryAddress();
@@ -187,6 +241,8 @@ export default function AddReorderModal({
     setSelectedReason(reasons.length > 0 ? reasons[0].Link : "");
     setQuantity(1);
     setComment("");
+    setPhotos([]);
+    setPhotoError("");
     setContractorGuid(resolvedInitialContractorGuid || "");
   };
 
@@ -209,8 +265,20 @@ export default function AddReorderModal({
     };
     setSaving(true);
     try {
+      if (photos.length) {
+        formData.photos = await Promise.all(photos.map(file => new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve({
+            fileName: file.name, mimeType: file.type, contentBase64: String(reader.result).split(",")[1],
+          });
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        })));
+      }
       const saved = await onSave?.(formData);
       if (saved !== false) handleCloseWithReset();
+    } catch (error) {
+      setPhotoError(error.response?.data?.error || error.response?.data?.detail || "Не вдалося зберегти дозамовлення.");
     } finally {
       setSaving(false);
     }
@@ -224,15 +292,18 @@ export default function AddReorderModal({
         <div className="reorder-modal-header">
           <div className="reorder-header-content">
             <span className="reorder-icon">
-              <FaPlus />
+              {isEditing ? <FaPen /> : <FaPlus />}
             </span>
-            <h3>{t("reorder_modal.title")}</h3>
+            <h3>{isEditing ? "Редагувати дозамовлення" : t("reorder_modal.title")}</h3>
           </div>
           <FaTimes className="reorder-close-btn" onClick={handleCloseWithReset} />
         </div>
 
         <form className="reorder-form" onSubmit={handleSubmit}>
-          {isBackoffice ? (
+          {detailsLoading && <p role="status">Завантажуємо дані…</p>}
+          {externalError && <p role="alert">{externalError}</p>}
+          <fieldset disabled={detailsLoading || saving || (isEditing && !editData.canEdit)} className="reorder-fields">
+          {isBackoffice && !isEditing ? (
             <div className="reorder-label">
               <span>Контрагент</span>
               <DealerSelectWithAll
@@ -301,7 +372,7 @@ export default function AddReorderModal({
             options={nomenclature}
             value={selectedItem}
             onChange={setSelectedItem}
-            disabled={loading}
+            disabled={loading || detailsLoading || (isEditing && !editData.canEdit)}
             placeholder={
               loading
                 ? t("reorder_modal.loading")
@@ -333,6 +404,33 @@ export default function AddReorderModal({
             />
           </label>
 
+          <div className="reorder-label">
+            <div className="reorder-photo-header">
+              <span>Фото дозамовлення</span>
+              <button type="button" className="reorder-btn-save reorder-photo-add" disabled={saving} onClick={() => photoInput.current?.click()}>
+                <FaPlus /> Додати фото
+              </button>
+            </div>
+            <input ref={photoInput} hidden type="file" accept="image/*" multiple onChange={event => {
+              const files = Array.from(event.target.files ?? []);
+              const valid = files.filter(file => file.size > 0 && file.type.startsWith("image/"));
+              setPhotos(previous => [...previous, ...valid]);
+              setPhotoError(valid.length === files.length ? "" : "Оберіть непорожні зображення.");
+              event.target.value = "";
+            }} />
+            <div className="reorder-photo-grid">
+            {(editData?.photos || []).map(photo => <SavedReorderPhoto key={photo.fileGUID} photo={photo} reclamationGUID={editData.reclamationGUID} />)}
+            {photos.map((file, index) => <div className="reorder-attachment" key={`${file.name}-${file.lastModified}-${index}`}>
+              <ReorderPhotoPreview file={file} />
+              <span title={file.name}>{file.name}</span>
+              <button type="button" disabled={saving} aria-label={`Прибрати ${file.name}`}
+                onClick={() => setPhotos(previous => previous.filter((_, item) => item !== index))}>×</button>
+            </div>)}
+            </div>
+            {photoError && <small role="alert">{photoError}</small>}
+          </div>
+
+          </fieldset>
           <div className="reorder-modal-footer">
             <button
               type="button"
@@ -344,9 +442,9 @@ export default function AddReorderModal({
             <button
               type="submit"
               className="reorder-btn-save"
-              disabled={loading || saving || (!noOrder && !normalizedOrderNumber) || (isBackoffice && !contractorGuid)}
+              disabled={detailsLoading || (isEditing && !editData.canEdit) || loading || saving || !selectedItem || (!noOrder && !normalizedOrderNumber) || (isBackoffice && !isEditing && !contractorGuid)}
             >
-              {loading || saving ? <FaSpinner className="spinner" /> : <FaPlus />} {t("reorder_modal.btn_save")}
+              {loading || saving ? <FaSpinner className="spinner" /> : <FaPlus />} {isEditing ? "Зберегти зміни" : t("reorder_modal.btn_save")}
             </button>
           </div>
         </form>
