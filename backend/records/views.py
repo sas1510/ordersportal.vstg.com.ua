@@ -1127,8 +1127,7 @@ def get_orders_by_period_and_contractor(
                 "raw_order_dates": (
                     [order_date] if order_date else []
                 ),
-                "statusSince": status_history.get(order_row_key(row)) if status_history else None,
-            "status": _portal_order_stage(row.get("OrderStage")),
+                "status": _portal_order_stage(row.get("OrderStage")),
             }
 
         elif order_date:
@@ -1156,6 +1155,7 @@ def get_orders_by_period_and_contractor(
             "linkedOrderNumber": row.get("LinkedOrderNumber") or None,
             "dateRaw": order_date,
             "date": order_date,
+            "statusSince": status_history.get(order_row_key(row)) if status_history else None,
             "status": _portal_order_stage(row.get("OrderStage")),
             "amount": float(row.get("OrderSum") or 0),
             "count": current_order_count,
