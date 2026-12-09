@@ -949,8 +949,8 @@ const AdminPortalOriginal = () => {
         const calculationStatus = calc.status || "Новий";
         if (summary[calculationStatus] !== undefined) {
           summary[calculationStatus] += 1;
-          // Creation is the entry time for a new calculation.
-          trackEarliest(calculationStatus, calculationStatus === "Новий" ? calc.dateRaw ?? calc.date : calc.statusSince);
+          const useCreationDate = ["Новий", "В обробці"].includes(calculationStatus);
+          trackEarliest(calculationStatus, useCreationDate ? calc.dateRaw ?? calc.date : calc.statusSince);
         }
       }
 
@@ -963,7 +963,9 @@ const AdminPortalOriginal = () => {
           const statusSince = order.statusSince ?? (
             order.status === "Очікуємо оплату" ? order.awaitingPaymentSince : null
           );
-          trackEarliest(order.status, statusSince);
+          trackEarliest(order.status, order.status === "В обробці"
+            ? order.createDate ?? order.dateRaw ?? order.date
+            : statusSince);
         }
       });
     });
