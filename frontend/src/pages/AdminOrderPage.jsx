@@ -304,7 +304,7 @@ const AdminPortalOriginal = () => {
 
   const [displayLimit, setDisplayLimit] = useState(ITEMS_PER_LOAD);
   const [sortDirection, setSortDirection] = useState("newest");
-  const canSortByStatus = Boolean(role) && !["customer", "dealer", "internal_dealer"].includes(role);
+  const canViewStatusTiming = Boolean(role) && !["customer", "dealer", "internal_dealer"].includes(role);
 
   const windowWidth = useWindowWidth();
   const isMobile = windowWidth < 1024;
@@ -1067,7 +1067,7 @@ const AdminPortalOriginal = () => {
     () =>
       [...filteredItems].sort(
         (first, second) => {
-          const byStatus = canSortByStatus && sortDirection.startsWith("status-");
+          const byStatus = canViewStatusTiming && sortDirection.startsWith("status-");
           const dateFor = (calculation) => {
             if (!byStatus) return orderTimestamp(calculation.dateRaw ?? calculation.date);
             const dates = (calculation.orders || []).map(order => orderTimestamp(
@@ -1086,7 +1086,7 @@ const AdminPortalOriginal = () => {
           return sortDirection.endsWith("oldest") ? firstDate - secondDate : secondDate - firstDate;
         },
       ),
-    [filteredItems, sortDirection, canSortByStatus],
+    [filteredItems, sortDirection, canViewStatusTiming],
   );
 
   const delivery = useDeliveries(sortedItems, calculationsData);
@@ -1435,7 +1435,7 @@ const AdminPortalOriginal = () => {
               }}>
                 <option value="newest">Від нових до старих</option>
                 <option value="oldest">Від старих до нових</option>
-                {canSortByStatus && (
+                {canViewStatusTiming && (
                   <optgroup label="За датою зміни статусу">
                     <option value="status-newest">Зміна статусу · новіші</option>
                     <option value="status-oldest">Зміна статусу · старіші</option>
@@ -1709,7 +1709,7 @@ const AdminPortalOriginal = () => {
 
                       <span className="w-100">
                         {label}
-                        {earliestByStatus[statusKey] !== undefined && (
+                        {canViewStatusTiming && earliestByStatus[statusKey] !== undefined && (
                           <small className="order-status-since">
                             {statusDateFormat.format(earliestByStatus[statusKey])}
                             {" · "}{statusAge(earliestByStatus[statusKey], statusClock)}
